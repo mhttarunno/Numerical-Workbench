@@ -87,17 +87,6 @@ body {
   margin-bottom: 36px;
 }
 
-.ruled-index {
-  display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  color: var(--ink-soft);
-  border: 1px solid var(--rule);
-  padding: 2px 8px;
-  border-radius: 3px;
-  margin-bottom: 14px;
-}
 
 .masthead h1 {
   font-family: var(--font-display);
@@ -114,11 +103,6 @@ body {
   font-size: 15px;
 }
 
-.corner-mark {
-  width: 56px;
-  height: 56px;
-  color: var(--ink-soft);
-}
 
 .theme-toggle {
   display: flex;
