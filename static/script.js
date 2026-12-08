@@ -1,27 +1,69 @@
-const SUPERSCRIPTS = { 0: "", 1: "", 2: "\u00b2", 3: "\u00b3", 4: "\u2074", 5: "\u2075",
-  6: "\u2076", 7: "\u2077", 8: "\u2078", 9: "\u2079" };
+/* ==========================================================================
+   Interpolation calculator
+   ========================================================================== */
+const SUPERSCRIPTS = { 0: "", 1: "", 2: "²", 3: "³", 4: "⁴", 5: "⁵",
+  6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
+
+const METHOD_LABELS = {
+  forward: "Newton Forward",
+  backward: "Newton Backward",
+  lagrange: "Lagrange",
+  divided_difference: "Divided Difference",
+};
 
 let selectedMethod = "auto";
+let lastData = null;
+let interpolationChart = null;
+
+const pointsBody = document.getElementById("pointsBody");
+const errorMsg = document.getElementById("errorMsg");
+const calcBtn = document.getElementById("calcBtn");
+const targetXInput = document.getElementById("targetX");
+const states = {
+  empty: document.getElementById("emptyState"),
+  loading: document.getElementById("loadingState"),
+  results: document.getElementById("resultsContent"),
+};
 
 // ------------------------------------------------------------------
 // Row management
 // ------------------------------------------------------------------
-const pointsBody = document.getElementById("pointsBody");
+function renumberRows() {
+  Array.from(pointsBody.children).forEach((tr, i) => {
+    tr.querySelector(".x-input").setAttribute("aria-label", `x value, point ${i + 1}`);
+    tr.querySelector(".y-input").setAttribute("aria-label", `y value, point ${i + 1}`);
+    tr.querySelector(".remove-row").setAttribute("aria-label", `Remove point ${i + 1}`);
+  });
+}
 
 function addRow(x = "", y = "") {
   const tr = document.createElement("tr");
   tr.innerHTML = `
-    <td><input type="text" class="x-input" inputmode="decimal" value="${x}"></td>
-    <td><input type="text" class="y-input" inputmode="decimal" value="${y}"></td>
-    <td><button type="button" class="remove-row" aria-label="Remove point">&times;</button></td>
+    <td><input type="text" class="input input-mono x-input" inputmode="decimal" autocomplete="off"></td>
+    <td><input type="text" class="input input-mono y-input" inputmode="decimal" autocomplete="off"></td>
+    <td><button type="button" class="remove-row" title="Remove point">&times;</button></td>
   `;
+  tr.querySelector(".x-input").value = x;
+  tr.querySelector(".y-input").value = y;
   tr.querySelector(".remove-row").addEventListener("click", () => {
-    if (pointsBody.children.length > 2) tr.remove();
+    if (pointsBody.children.length > 2) {
+      tr.remove();
+      renumberRows();
+    }
   });
   pointsBody.appendChild(tr);
+  renumberRows();
+  return tr;
 }
 
-document.getElementById("addRow").addEventListener("click", () => addRow());
+function resetRows() {
+  pointsBody.innerHTML = "";
+  for (let i = 0; i < 4; i++) addRow();
+}
+
+document.getElementById("addRow").addEventListener("click", () => {
+  addRow().querySelector(".x-input").focus();
+});
 
 document.getElementById("loadExample").addEventListener("click", () => {
   pointsBody.innerHTML = "";
@@ -30,110 +72,63 @@ document.getElementById("loadExample").addEventListener("click", () => {
   const isEqual = scenario !== 2;
   const startX = Math.floor(Math.random() * 10) - 5;
   const numPoints = Math.floor(Math.random() * 3) + 4;
+  const step = Math.floor(Math.random() * 3) + 1;
 
   const example = [];
   let currentX = startX;
-  const step = Math.floor(Math.random() * 3) + 1;
-
   for (let i = 0; i < numPoints; i++) {
-    const y = Math.floor(Math.random() * 200) - 100;
-    example.push([currentX, y]);
-
-    if (isEqual) {
-      currentX += step;
-    } else {
-      // Random unequal jump between 1 and 4
-      currentX += Math.floor(Math.random() * 4) + 1;
-    }
+    example.push([currentX, Math.floor(Math.random() * 200) - 100]);
+    currentX += isEqual ? step : Math.floor(Math.random() * 4) + 1;
   }
-
   example.forEach(([x, y]) => addRow(x, y));
 
   const minX = example[0][0];
   const maxX = example[example.length - 1][0];
-  let randomTarget;
-
-  if (scenario === 0) {
-    // Forward: target near the start (first 30%)
-    randomTarget = minX + Math.random() * ((maxX - minX) * 0.3);
-  } else if (scenario === 1) {
-    // Backward: target near the end (last 30%)
-    randomTarget = maxX - Math.random() * ((maxX - minX) * 0.3);
-  } else {
-    // Divided: anywhere
-    randomTarget = minX + Math.random() * (maxX - minX);
-  }
-
-  document.getElementById("targetX").value = randomTarget.toFixed(1);
+  let target;
+  if (scenario === 0) target = minX + Math.random() * ((maxX - minX) * 0.3);       // near the start
+  else if (scenario === 1) target = maxX - Math.random() * ((maxX - minX) * 0.3);  // near the end
+  else target = minX + Math.random() * (maxX - minX);                              // anywhere
+  targetXInput.value = target.toFixed(1);
+  NW.hideError(errorMsg);
 });
-
-function populateTableData(pairs) {
-  if (!pairs || pairs.length === 0) return;
-  pointsBody.innerHTML = "";
-  pairs.forEach(([x, y]) => addRow(x, y));
-}
 
 document.getElementById("pointsTable").addEventListener("paste", (e) => {
   const text = (e.clipboardData || window.clipboardData).getData("text");
   if (!text) return;
-
-  const lines = text.split(/\r?\n/);
-  const pairs = [];
-  let isTabular = false;
-
-  for (const line of lines) {
-    if (!line.trim()) continue;
-    const separator = line.includes("\t") ? "\t" : (line.includes(",") ? "," : " ");
-    const parts = line.split(separator).filter(s => s.trim() !== "").map(s => s.trim());
-
-    if (parts.length >= 2) {
-      isTabular = true;
-      const x = parseFloat(parts[0]);
-      const y = parseFloat(parts[1]);
-      if (!isNaN(x) && !isNaN(y)) {
-        pairs.push([x, y]);
-      }
-    }
-  }
-
-  if (isTabular && pairs.length >= 2) {
+  const pairs = NW.parsePairs(text);
+  if (pairs.length >= 2) {
     e.preventDefault();
-    populateTableData(pairs);
-    document.getElementById("errorMsg").hidden = true;
+    pointsBody.innerHTML = "";
+    pairs.forEach(([x, y]) => addRow(x, y));
+    NW.hideError(errorMsg);
   }
 });
-
-// seed with 4 starter rows
-[[0, ""], [1, ""], [2, ""], [3, ""]].forEach(() => addRow());
 
 document.getElementById("clearData").addEventListener("click", () => {
-  pointsBody.innerHTML = "";
-  [[0, ""], [1, ""], [2, ""], [3, ""]].forEach(() => addRow());
-  const targetXInput = document.getElementById("targetX");
-  if (targetXInput) targetXInput.value = "";
-  
-  if (chart) {
-    chart.data.datasets.forEach(d => d.data = []);
-    chart.update();
+  resetRows();
+  targetXInput.value = "";
+  if (interpolationChart) {
+    interpolationChart.destroy();
+    interpolationChart = null;
   }
-  
-  const resultsContent = document.getElementById("resultsContent");
-  if (resultsContent) resultsContent.style.display = "none";
-  
-  const emptyState = document.getElementById("emptyState");
-  if (emptyState) emptyState.style.display = "flex";
-  
-  const errorMsg = document.getElementById("errorMsg");
-  if (errorMsg) errorMsg.hidden = true;
+  lastData = null;
+  NW.hideError(errorMsg);
+  NW.setState("empty", states);
 });
+
+resetRows();
 
 // ------------------------------------------------------------------
 // Method toggle
 // ------------------------------------------------------------------
-document.querySelectorAll(".method-opt").forEach(btn => {
+document.querySelectorAll(".method-opt").forEach((btn) => {
   btn.addEventListener("click", () => {
-    document.querySelectorAll(".method-opt").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".method-opt").forEach((b) => {
+      b.classList.remove("active");
+      b.setAttribute("aria-pressed", "false");
+    });
     btn.classList.add("active");
+    btn.setAttribute("aria-pressed", "true");
     selectedMethod = btn.dataset.method;
   });
 });
@@ -141,18 +136,22 @@ document.querySelectorAll(".method-opt").forEach(btn => {
 // ------------------------------------------------------------------
 // Calculate
 // ------------------------------------------------------------------
-document.getElementById("calcBtn").addEventListener("click", async () => {
-  const errorMsg = document.getElementById("errorMsg");
-  errorMsg.hidden = true;
+calcBtn.addEventListener("click", async () => {
+  NW.hideError(errorMsg);
 
-  const xValues = Array.from(document.querySelectorAll(".x-input")).map(i => i.value.trim());
-  const yValues = Array.from(document.querySelectorAll(".y-input")).map(i => i.value.trim());
-  const targetX = document.getElementById("targetX").value.trim();
+  const xValues = Array.from(document.querySelectorAll(".x-input")).map((i) => i.value.trim());
+  const yValues = Array.from(document.querySelectorAll(".y-input")).map((i) => i.value.trim());
+  const targetX = targetXInput.value.trim();
 
-  if (xValues.some(v => v === "") || yValues.some(v => v === "")) {
-    showError("Please fill in every x and y value.");
+  if (xValues.some((v) => v === "") || yValues.some((v) => v === "")) {
+    NW.showError(errorMsg, "Please fill in every x and y value, or remove the empty rows.");
+    const firstEmpty = Array.from(document.querySelectorAll(".x-input, .y-input")).find((i) => !i.value.trim());
+    if (firstEmpty) firstEmpty.focus();
     return;
   }
+
+  NW.setBusy(calcBtn, true);
+  NW.setState("loading", states);
 
   try {
     const res = await fetch("/api/calculate", {
@@ -167,30 +166,26 @@ document.getElementById("calcBtn").addEventListener("click", async () => {
     });
     const data = await res.json();
 
-    if (!res.ok) {
-      showError(data.error || "Something went wrong.");
+    if (!res.ok || data.error) {
+      NW.showError(errorMsg, data.error || "Something went wrong.");
+      NW.setState(lastData ? "results" : "empty", states);
       return;
     }
     renderResults(data);
   } catch (err) {
-    showError("Could not reach the server. Is app.py running?");
+    NW.showError(errorMsg, "Could not reach the server. Check your connection and try again.");
+    NW.setState(lastData ? "results" : "empty", states);
+  } finally {
+    NW.setBusy(calcBtn, false);
   }
 });
-
-function showError(msg) {
-  const errorMsg = document.getElementById("errorMsg");
-  errorMsg.textContent = msg;
-  errorMsg.hidden = false;
-}
 
 // ------------------------------------------------------------------
 // Render results
 // ------------------------------------------------------------------
 function renderResults(data) {
-  window.__lastData = data;
-  document.getElementById("emptyState").hidden = true;
-  const content = document.getElementById("resultsContent");
-  content.hidden = false;
+  lastData = data;
+  NW.setState("results", states);
 
   const isSymbolic = !!data.symbolic_mode;
   const isLagrange = data.method === "lagrange" || isSymbolic;
@@ -199,45 +194,33 @@ function renderResults(data) {
   document.getElementById("diffTableNote").hidden = isLagrange;
   document.getElementById("diffTableContainer").hidden = isLagrange;
 
-  const stepsHeading = document.getElementById("stepsHeading");
-  if (stepsHeading) stepsHeading.hidden = false;
+  document.getElementById("stepsHeading").hidden = false;
   document.getElementById("stepsWrap").hidden = false;
 
   const formulaHeading = document.getElementById("formulaHeading");
   const formulaWrap = document.getElementById("formulaWrap");
-  if (formulaHeading && formulaWrap && data.general_formula_latex) {
+  if (data.general_formula_latex) {
     formulaHeading.hidden = false;
     formulaWrap.hidden = false;
     formulaWrap.innerHTML = "";
-    
-    const formulaRow = document.createElement("div");
-    formulaRow.className = "formula-card";
-    formulaRow.style.marginBottom = "20px";
-    formulaRow.style.padding = "16px";
-    formulaRow.style.background = "var(--paper)";
-    formulaRow.style.borderRadius = "8px";
-    formulaRow.style.border = "1px solid var(--rule)";
-    formulaRow.style.justifyContent = "center";
-    
-    katex.render(data.general_formula_latex, formulaRow, { throwOnError: false, displayMode: true });
-    formulaWrap.appendChild(formulaRow);
+    const card = document.createElement("div");
+    card.className = "formula-card";
+    katex.render(data.general_formula_latex, card, { throwOnError: false, displayMode: true });
+    formulaWrap.appendChild(card);
   } else {
-    if (formulaHeading) formulaHeading.hidden = true;
-    if (formulaWrap) formulaWrap.hidden = true;
+    formulaHeading.hidden = true;
+    formulaWrap.hidden = true;
   }
 
-  const summaryBlock = document.querySelector(".result-summary");
-  if (summaryBlock) summaryBlock.hidden = isSymbolic;
+  document.querySelector(".result-summary").hidden = isSymbolic;
   const pFormEl = document.getElementById("pFormula");
   pFormEl.hidden = isSymbolic;
 
+  const finalAnswer = document.getElementById("finalAnswer");
+
   if (!isSymbolic) {
-    const methodLabel = data.method === "forward" ? "Forward" :
-                        data.method === "backward" ? "Backward" :
-                        data.method === "lagrange" ? "Lagrange" :
-                        "Divided Difference (Auto)";
     const methodEl = document.getElementById("methodUsed");
-    methodEl.textContent = methodLabel;
+    methodEl.textContent = METHOD_LABELS[data.method] || data.method;
     methodEl.className = "summary-value " + (data.method === "divided_difference" ? "forward" : data.method);
 
     document.getElementById("hValue").textContent = data.h;
@@ -246,20 +229,19 @@ function renderResults(data) {
     if (data.method === "divided_difference" || data.method === "lagrange") {
       katex.render(data.p_formula, pFormEl, { throwOnError: false });
     } else {
-      katex.render("\\Large p = " + data.p_formula + " = " + data.p, pFormEl, { throwOnError: false });
+      katex.render("p = " + data.p_formula + " = " + data.p, pFormEl, { throwOnError: false });
     }
 
-    if (!isLagrange) {
-      renderDiffTable(data);
-    }
+    if (!isLagrange) renderDiffTable(data);
 
-    katex.render(`f(${data.x_target}) \\approx ${data.result}`, document.getElementById("finalAnswer"), { throwOnError: false, displayMode: true });
+    katex.render(`f(${data.x_target}) \\approx ${data.result}`, finalAnswer, { throwOnError: false, displayMode: true });
   } else {
-    katex.render(data.latex_poly, document.getElementById("finalAnswer"), { throwOnError: false, displayMode: true });
+    katex.render(data.latex_poly, finalAnswer, { throwOnError: false, displayMode: true });
   }
 
   renderSteps(data);
   renderChart(data);
+  NW.revealResults(states.results);
 }
 
 function renderDiffTable(data) {
@@ -268,37 +250,32 @@ function renderDiffTable(data) {
 
   const n = data.table.length;
   const pathSet = new Set(data.path.map(([r, c]) => `${r}-${c}`));
+  const methodClass = data.method === "divided_difference" ? "forward" : data.method;
 
   const grid = document.createElement("div");
   grid.className = "diff-table-grid";
-  grid.style.gridTemplateColumns = `minmax(80px, max-content) minmax(80px, max-content) repeat(${n - 1}, minmax(80px, max-content))`;
-  // Let CSS grid auto-size rows to support the triangular layout
+  grid.style.gridTemplateColumns = `repeat(${n + 1}, minmax(80px, max-content))`;
 
-  // header row
+  // Header row
   addCell(grid, "x", 1, 1, "head");
   addCell(grid, "y", 1, 2, "head");
   for (let j = 1; j < n; j++) {
-    if (data.method === "divided_difference") {
-      addCell(grid, "Diff " + j, 1, j + 2, "head");
-    } else {
-      addCell(grid, "\u0394/\u2207" + (j > 1 ? SUPERSCRIPTS[j] || j : ""), 1, j + 2, "head");
-    }
+    const label = data.method === "divided_difference"
+      ? "Diff " + j
+      : "Δ/∇" + (j > 1 ? SUPERSCRIPTS[j] || j : "");
+    addCell(grid, label, 1, j + 2, "head");
   }
 
-  // data rows
+  // Data rows, laid out as the classic triangular table
   for (let i = 0; i < n; i++) {
     addCell(grid, formatNum(data.x_values[i]), 2 * i + 2, 1, "xcol");
     for (let j = 0; j < n - i; j++) {
-      const isPath = pathSet.has(`${i}-${j}`);
-      const methodClass = data.method === "divided_difference" ? "forward" : data.method;
-      const cls = isPath ? `path ${methodClass}` : "";
+      const cls = pathSet.has(`${i}-${j}`) ? `path ${methodClass}` : "";
       addCell(grid, formatNum(data.table[i][j]), 2 * i + j + 2, j + 2, cls, i, j);
     }
   }
 
   wrap.appendChild(grid);
-
-  // draw path line connecting the highlighted diagonal
   requestAnimationFrame(() => drawPathLine(grid, data));
 }
 
@@ -308,7 +285,10 @@ function addCell(grid, text, row, col, extraClass = "", r = null, c = null) {
   div.textContent = text;
   div.style.gridRow = row;
   div.style.gridColumn = col;
-  if (r !== null) { div.dataset.row = r; div.dataset.col = c; }
+  if (r !== null) {
+    div.dataset.row = r;
+    div.dataset.col = c;
+  }
   grid.appendChild(div);
 }
 
@@ -321,6 +301,7 @@ function drawPathLine(grid, data) {
   svg.setAttribute("class", "path-svg");
   svg.setAttribute("width", grid.scrollWidth);
   svg.setAttribute("height", grid.scrollHeight);
+  svg.setAttribute("aria-hidden", "true");
 
   const points = data.path.map(([r, c]) => {
     const cell = grid.querySelector(`.diff-cell[data-row="${r}"][data-col="${c}"]`);
@@ -331,14 +312,13 @@ function drawPathLine(grid, data) {
 
   if (points.length > 1) {
     const poly = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
-    poly.setAttribute("points", points.map(p => p.join(",")).join(" "));
+    poly.setAttribute("points", points.map((p) => p.join(",")).join(" "));
     poly.setAttribute("fill", "none");
     poly.setAttribute("stroke-width", "2");
     poly.setAttribute("stroke-dasharray", "5 4");
     poly.setAttribute("class", "path-line " + data.method);
     svg.appendChild(poly);
   }
-
   grid.appendChild(svg);
 }
 
@@ -346,27 +326,20 @@ function renderSteps(data) {
   const wrap = document.getElementById("stepsWrap");
   wrap.innerHTML = "";
 
-  // Formula is now rendered in renderResults to separate it from step-by-step substitution
-
-  data.terms.forEach(term => {
-    const row = document.createElement("div");
-    row.className = "step-row";
-
-    let latexStr = "";
+  data.terms.forEach((term) => {
+    let latexStr;
     if (data.symbolic_mode) {
       latexStr = `${term.label} = ${term.latexStr}`;
+    } else if (term.order === 0 && data.method !== "lagrange") {
+      latexStr = `${term.label} = ${formatNum(term.diff_value)}`;
     } else {
-      if (term.order === 0 && data.method !== "lagrange") {
-        latexStr = `${term.label} = ${formatNum(term.diff_value)}`;
-      } else {
-        let p_factor = term.p_factor_desc;
-        if (!p_factor.includes("\\frac") && p_factor !== "1") {
-           latexStr = `${p_factor} \\cdot ${term.label} = ${formatNum(term.coeff)} \\cdot ${formatNum(term.diff_value)} = ${formatNum(term.term_value)}`;
-        } else {
-           latexStr = `\\left[${p_factor}\\right] \\cdot ${term.label} = ${formatNum(term.coeff)} \\cdot ${formatNum(term.diff_value)} = ${formatNum(term.term_value)}`;
-        }
-      }
+      const pf = term.p_factor_desc;
+      const factor = !pf.includes("\\frac") && pf !== "1" ? pf : `\\left[${pf}\\right]`;
+      latexStr = `${factor} \\cdot ${term.label} = ${formatNum(term.coeff)} \\cdot ${formatNum(term.diff_value)} = ${formatNum(term.term_value)}`;
     }
+
+    const row = document.createElement("div");
+    row.className = "step-row";
 
     const ord = document.createElement("div");
     ord.className = "step-order";
@@ -374,23 +347,14 @@ function renderSteps(data) {
 
     const expr = document.createElement("div");
     expr.className = "step-expr";
-    if (data.symbolic_mode) {
-      expr.style.overflowX = "auto";
-    }
     katex.render(latexStr, expr, { throwOnError: false });
 
     const total = document.createElement("div");
     total.className = "step-total";
-    if (data.symbolic_mode) {
-      katex.render(`\\Sigma = ${term.running_total_latex}`, total, { throwOnError: false });
-    } else {
-      katex.render(`\\Sigma = ${formatNum(term.running_total)}`, total, { throwOnError: false });
-    }
+    const totalStr = data.symbolic_mode ? term.running_total_latex : formatNum(term.running_total);
+    katex.render(`\\Sigma = ${totalStr}`, total, { throwOnError: false });
 
-    row.appendChild(ord);
-    row.appendChild(expr);
-    row.appendChild(total);
-
+    row.append(ord, expr, total);
     wrap.appendChild(row);
   });
 }
@@ -402,191 +366,90 @@ function formatNum(v) {
   return Number(v.toFixed(6)).toString();
 }
 
+let resizeTimer = null;
 window.addEventListener("resize", () => {
-  const grid = document.querySelector(".diff-table-grid");
-  if (grid && window.__lastData) drawPathLine(grid, window.__lastData);
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    const grid = document.querySelector(".diff-table-grid");
+    if (grid && lastData) drawPathLine(grid, lastData);
+  }, 120);
 });
 
 // ------------------------------------------------------------------
-// Chart.js Visualization
+// Chart
 // ------------------------------------------------------------------
-let interpolationChart = null;
-
 function renderChart(data) {
-  const ctx = document.getElementById("interpolationChart");
-  if (!ctx) return;
+  const canvas = document.getElementById("interpolationChart");
+  if (!canvas || typeof Chart === "undefined") return;
+  if (interpolationChart) interpolationChart.destroy();
 
-  if (interpolationChart) {
-    interpolationChart.destroy();
-  }
-
-  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-  const gridColor = isDark ? "#2b3035" : "#d9ddd3";
-  const textColor = isDark ? "#888888" : "#5b6459";
-  const lineColor = isDark ? "#e2e8f0" : "#202b23";
-  const forwardColor = isDark ? "#eab308" : "#a6702a";
-  const backwardColor = isDark ? "#818cf8" : "#4a5fa8";
-
+  const c = NW.palette();
   const yRange = data.y_max_data - data.y_min_data;
-  // If all y values are identical, yRange is 0. Give it a small buffer.
   const safeRange = yRange === 0 ? 1 : yRange;
-  const suggestedMin = data.y_min_data - safeRange * 0.5;
-  const suggestedMax = data.y_max_data + safeRange * 0.5;
 
-  const rungeShadingPlugin = {
-    id: 'rungeShading',
-    beforeDraw: (chart) => {
-      const {ctx, chartArea: {top, bottom, left, right, width, height}, scales: {x}} = chart;
-
-      const xMinData = data.x_values[0];
-      const xMaxData = data.x_values[data.x_values.length - 1];
-
-      const startPixel = Math.max(left, Math.min(right, x.getPixelForValue(xMinData)));
-      const endPixel = Math.max(left, Math.min(right, x.getPixelForValue(xMaxData)));
-
+  // Shade the extrapolation zones outside [x_min, x_max] where error grows quickly.
+  const zonePlugin = {
+    id: "extrapolationZones",
+    beforeDatasetsDraw: (chart) => {
+      const { ctx, chartArea: { top, left, right, height }, scales: { x } } = chart;
+      const start = Math.max(left, Math.min(right, x.getPixelForValue(data.x_values[0])));
+      const end = Math.max(left, Math.min(right, x.getPixelForValue(data.x_values[data.x_values.length - 1])));
       ctx.save();
-
-      // Left Danger Zone (Red)
-      ctx.fillStyle = isDark ? 'rgba(239, 68, 68, 0.15)' : 'rgba(239, 68, 68, 0.08)';
-      if (startPixel > left) {
-        ctx.fillRect(left, top, startPixel - left, height);
-      }
-
-      // Center Safe Zone (Green)
-      ctx.fillStyle = isDark ? 'rgba(34, 197, 94, 0.15)' : 'rgba(34, 197, 94, 0.08)';
-      if (endPixel > startPixel) {
-        ctx.fillRect(startPixel, top, endPixel - startPixel, height);
-      }
-
-      // Right Danger Zone (Red)
-      ctx.fillStyle = isDark ? 'rgba(239, 68, 68, 0.15)' : 'rgba(239, 68, 68, 0.08)';
-      if (right > endPixel) {
-        ctx.fillRect(endPixel, top, right - endPixel, height);
-      }
-
+      ctx.fillStyle = c.riskZone;
+      if (start > left) ctx.fillRect(left, top, start - left, height);
+      if (right > end) ctx.fillRect(end, top, right - end, height);
+      ctx.fillStyle = c.safeZone;
+      if (end > start) ctx.fillRect(start, top, end - start, height);
       ctx.restore();
-    }
+    },
   };
-
-  const userPoints = data.x_values.map((x, i) => ({ x: x, y: data.y_values[i] }));
 
   const datasets = [
     {
-      label: 'Newton Polynomial',
+      label: "Interpolating polynomial",
       data: data.curve,
-      borderColor: lineColor,
-      borderWidth: 2,
+      borderColor: c.accent,
+      borderWidth: 2.5,
       pointRadius: 0,
       fill: false,
-      tension: 0
+      tension: 0,
     },
     {
-      label: 'Given Data',
-      data: userPoints,
-      backgroundColor: forwardColor,
-      borderColor: forwardColor,
+      label: "Given data",
+      data: data.x_values.map((x, i) => ({ x, y: data.y_values[i] })),
+      backgroundColor: c.amber,
+      borderColor: c.surface,
+      borderWidth: 2,
       pointRadius: 6,
       pointHoverRadius: 8,
-      showLine: false
-    }
+      showLine: false,
+    },
   ];
 
   if (!data.symbolic_mode) {
     datasets.push({
-      label: 'Interpolated Result',
+      label: "Interpolated value",
       data: [{ x: data.x_target, y: data.result }],
-      backgroundColor: backwardColor,
-      borderColor: backwardColor,
+      backgroundColor: c.indigo,
+      borderColor: c.indigo,
       pointRadius: 10,
-      pointStyle: 'crossRot',
+      pointHoverRadius: 12,
+      pointStyle: "crossRot",
       borderWidth: 3,
-      showLine: false
+      showLine: false,
     });
   }
 
-  interpolationChart = new Chart(ctx.getContext("2d"), {
-    type: 'line',
-    data: { datasets: datasets },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: false,
-      scales: {
-        x: {
-          type: 'linear',
-          position: 'bottom',
-          grid: { color: gridColor },
-          ticks: { color: textColor }
-        },
-        y: {
-          suggestedMin: suggestedMin,
-          suggestedMax: suggestedMax,
-          grid: { color: gridColor },
-          ticks: { color: textColor }
-        }
-      },
-      plugins: {
-        legend: { labels: { color: textColor, font: { family: 'Inter' } } },
-        tooltip: {
-          callbacks: {
-            label: function(context) {
-              return '(' + context.parsed.x.toFixed(4) + ', ' + context.parsed.y.toFixed(4) + ')';
-            }
-          }
-        }
-      }
-    },
-    plugins: [rungeShadingPlugin]
+  interpolationChart = new Chart(canvas.getContext("2d"), {
+    type: "line",
+    data: { datasets },
+    options: NW.chartOptions({
+      y: { suggestedMin: data.y_min_data - safeRange * 0.5, suggestedMax: data.y_max_data + safeRange * 0.5 },
+    }),
+    plugins: [zonePlugin],
   });
 }
 
-// ------------------------------------------------------------------
-// Theme Toggle
-// ------------------------------------------------------------------
-const singleThemeBtn = document.getElementById("singleThemeBtn");
-
-function applyTheme(theme) {
-  let actualTheme = theme;
-  if (theme === "system") {
-    actualTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  }
-  document.documentElement.setAttribute("data-theme", actualTheme);
-
-  if (singleThemeBtn) {
-    // The SVGs are handled entirely via CSS based on the data-theme attribute
-  }
-
-  if (window.__lastData) {
-    renderChart(window.__lastData);
-  }
-}
-
-
-const savedTheme = localStorage.getItem("newton_theme") || "light";
-applyTheme(savedTheme);
-
-// ------------------------------------------------------------------
-// Mobile Navigation Toggle
-// ------------------------------------------------------------------
-const mobileMenuBtn = document.getElementById("mobileMenuBtn");
-const mobileNav = document.getElementById("mobileNav");
-if (mobileMenuBtn && mobileNav) {
-  mobileMenuBtn.addEventListener("click", () => {
-    mobileNav.classList.toggle("open");
-  });
-}
-
-if (singleThemeBtn) {
-  singleThemeBtn.addEventListener("click", () => {
-    let activeTheme = document.documentElement.getAttribute("data-theme");
-    let newTheme = activeTheme === "dark" ? "light" : "dark";
-    localStorage.setItem("newton_theme", newTheme);
-    applyTheme(newTheme);
-  });
-}
-
-window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-  if (localStorage.getItem("newton_theme") === "system") {
-    applyTheme("system");
-  }
+document.addEventListener("nw:themechange", () => {
+  if (lastData && !states.results.hidden) renderChart(lastData);
 });

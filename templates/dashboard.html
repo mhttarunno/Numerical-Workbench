@@ -1,183 +1,275 @@
-<!DOCTYPE html>
-<html lang="en">
+{% extends "base.html" %}
 
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Numerical Workbench</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link
-    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
-    rel="stylesheet">
-  <link rel="icon" type="image/svg+xml"
-    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='25' fill='%23202b23'/><text x='50' y='68' font-size='40' font-family='sans-serif' font-style='italic' font-weight='bold' fill='%23f3f2ec' text-anchor='middle'>f(x)</text></svg>" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
+{% block title %}Numerical Workbench — Numerical methods, worked out step by step{% endblock %}
+{% block body_class %}page-home{% endblock %}
 
-<body class="dashboard-body">
+{% block content %}
 
-  <!-- Theme Toggle for the Dashboard -->
-  <div style="position: absolute; top: 20px; right: 20px;">
-    <button type="button" id="singleThemeBtn" class="dashboard-theme-btn" aria-label="Toggle theme"
-      title="Toggle Theme">
-      <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
-        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="5"></circle>
-        <line x1="12" y1="1" x2="12" y2="3"></line>
-        <line x1="12" y1="21" x2="12" y2="23"></line>
-        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-        <line x1="1" y1="12" x2="3" y2="12"></line>
-        <line x1="21" y1="12" x2="23" y2="12"></line>
-        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-      </svg>
-      <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
-        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-      </svg>
-    </button>
-  </div>
-
-  <!-- Background container for floating math symbols -->
-  <div id="mathBgContainer" class="math-bg-container"></div>
-
-  <div class="dashboard-wrapper">
-    <header class="dashboard-header">
-      <h1 class="dashboard-title">Numerical Workbench</h1>
-      <p class="dashboard-subtitle">Select a computational module to begin</p>
-    </header>
-
-    <div class="card-grid">
-      <!-- Card 1: Interpolation -->
-      <a href="/interpolation" class="nav-card">
-        <div class="nav-card-icon">
-          <!-- Math function icon -->
-          <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-          </svg>
-        </div>
-        <div class="nav-card-content">
-          <h3>Interpolation Calculator</h3>
-          <p>Calculate interpolated values using Forward Difference, Backward Difference, Divided Difference, and
-            Lagrange Interpolation.</p>
-        </div>
-      </a>
-
-      <!-- Card 2: Root Finding -->
-      <a href="/roots" class="nav-card">
-        <div class="nav-card-icon">
-          <!-- Crosshair/Root icon -->
-          <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="12" y1="8" x2="12" y2="16"></line>
-            <line x1="8" y1="12" x2="16" y2="12"></line>
-          </svg>
-        </div>
-        <div class="nav-card-content">
-          <h3>Root Finding Calculator</h3>
-          <p>Find the roots of equations using multiple numerical methods such as Bisection Method, False Position,
-            Newton-Raphson Method, and Fixed Point Iteration.</p>
-        </div>
-      </a>
-
-      <!-- Card 3: Curve Fitting -->
-      <a href="/curve-fitting" class="nav-card">
-        <div class="nav-card-icon">
-          <!-- Trending Up / Curve icon -->
-          <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
-            <polyline points="17 6 23 6 23 12"></polyline>
-          </svg>
-        </div>
-        <div class="nav-card-content">
-          <h3>Curve Fitting Calculator</h3>
-          <p>Calculate best fit curves using Least Squares Method for Linear, Polynomial, Exponential, Logarithmic, and
-            Power models.</p>
-        </div>
-      </a>
-
-      <!-- Card 4: Linear Equations -->
-      <a href="/linear-equations" class="nav-card">
-        <div class="nav-card-icon">
-          <!-- Grid/Matrix icon -->
-          <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="3" y1="9" x2="21" y2="9"></line>
-            <line x1="3" y1="15" x2="21" y2="15"></line>
-            <line x1="9" y1="3" x2="9" y2="21"></line>
-            <line x1="15" y1="3" x2="15" y2="21"></line>
-          </svg>
-        </div>
-        <div class="nav-card-content">
-          <h3>Solve Systems Of Linear Equations</h3>
-          <p>Solve simultaneous linear equations using Gauss Jordan Elimination, Gauss Jacobi Elimination, and Gauss
-            Seidal Elimination.</p>
-        </div>
-      </a>
+<!-- ============================== HERO ============================== -->
+<section class="hero" aria-labelledby="heroTitle">
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <p class="hero-badge" data-reveal><span class="dot" aria-hidden="true"></span>16 methods &middot; 4 modules &middot; every step shown</p>
+      <h1 class="hero-title" id="heroTitle" data-reveal style="--d: 60ms">
+        Numerical methods,<br>worked out <em>line by line.</em>
+      </h1>
+      <p class="hero-lede" data-reveal style="--d: 120ms">
+        Solve interpolation, root-finding, curve-fitting and linear-system problems — and see the difference
+        tables, derivations and convergence behind every answer, typeset like a textbook.
+      </p>
+      <div class="hero-actions" data-reveal style="--d: 180ms">
+        <a href="#modules" class="btn btn-primary btn-lg">
+          Start computing
+          <svg class="btn-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </a>
+        <a href="{{ url_for('roots') }}" class="btn btn-secondary btn-lg">Try Newton–Raphson</a>
+      </div>
+      <dl class="hero-stats" data-reveal style="--d: 240ms">
+        <div><dt>Numerical methods</dt><dd data-count="16">16</dd></div>
+        <div><dt>Computational modules</dt><dd data-count="4">4</dd></div>
+        <div><dt>Open source</dt><dd>MIT</dd></div>
+      </dl>
     </div>
 
-    <footer class="dashboard-footer">
-      <span>Created by <strong style="font-weight: 600;">Mahfujul Haque Tarunno</strong></span>
-    </footer>
+    <figure class="viz" data-reveal style="--d: 160ms" aria-labelledby="vizCaption">
+      <div class="viz-bar">
+        <span class="viz-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+        <div class="viz-tabs" role="tablist" aria-label="Live demonstration">
+          <button type="button" role="tab" class="viz-tab" id="tab-newton" data-demo="newton" aria-selected="true" aria-controls="vizPanel">Newton</button>
+          <button type="button" role="tab" class="viz-tab" id="tab-lagrange" data-demo="lagrange" aria-selected="false" aria-controls="vizPanel" tabindex="-1">Lagrange</button>
+          <button type="button" role="tab" class="viz-tab" id="tab-lsq" data-demo="lsq" aria-selected="false" aria-controls="vizPanel" tabindex="-1">Least squares</button>
+        </div>
+        <button type="button" class="viz-play" id="vizPlay" aria-label="Pause animation" aria-pressed="false">
+          <svg class="i-pause" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
+          <svg class="i-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 7 5.5z" /></svg>
+        </button>
+      </div>
+      <div class="viz-panel" id="vizPanel" role="tabpanel" aria-labelledby="tab-newton">
+        <div class="viz-canvas-wrap">
+          <canvas id="heroCanvas" role="img" aria-label="Animated plot of the selected numerical method converging on its result"></canvas>
+          <span class="viz-hint" id="vizHint">Click the plot to choose a new x₀</span>
+        </div>
+        <div class="viz-readout">
+          <div class="readout-left">
+            <span class="readout-method" id="vizMethod">Newton–Raphson</span>
+            <span class="readout-formula" id="vizFormula">xₙ₊₁ = xₙ − f(xₙ) / f′(xₙ)</span>
+          </div>
+          <div class="readout-right">
+            <span class="readout-value" id="vizValue">x₀ = 2.4</span>
+            <span class="readout-status" id="vizStatus">f(x) = x³ − x − 2</span>
+          </div>
+        </div>
+      </div>
+      <figcaption class="sr-only" id="vizCaption">A live, computed demonstration of Newton–Raphson root finding, Lagrange interpolation and least-squares fitting.</figcaption>
+    </figure>
   </div>
+</section>
 
-  <script>
-    // Minimal script for dashboard theme toggle
-    const themeBtn = document.getElementById("singleThemeBtn");
-    function setTheme(theme) {
-      document.documentElement.setAttribute('data-theme', theme);
-      localStorage.setItem('newton_theme', theme);
-    }
-    const saved = localStorage.getItem("newton_theme") || "light";
-    setTheme(saved);
+<!-- ============================== MODULES ============================== -->
+<section class="section" id="modules" aria-labelledby="modulesTitle">
+  <div class="container">
+    <header class="section-head" data-reveal>
+      <p class="eyebrow">The workbench</p>
+      <h2 class="section-title" id="modulesTitle">Four modules. Sixteen methods.</h2>
+      <p class="section-lede">Each module takes your data, function or matrix, chooses or applies a method, and
+        returns the full solution — not just the number at the end.</p>
+    </header>
 
-    if (themeBtn) {
-      themeBtn.addEventListener("click", () => {
-        const current = document.documentElement.getAttribute("data-theme");
-        setTheme(current === "dark" ? "light" : "dark");
-      });
-    }
+    <div class="module-grid">
+      <a href="{{ url_for('interpolation') }}" class="module-card" data-reveal>
+        <div class="module-top">
+          <span class="module-num">01</span>
+          <span class="module-go" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg></span>
+        </div>
+        <div class="module-plot" aria-hidden="true">
+          <svg viewBox="0 0 240 110" preserveAspectRatio="none">
+            <path class="plot-line" pathLength="1" d="M10 88 C 40 30, 70 20, 100 52 S 160 96, 190 50 S 222 18, 232 22" />
+            <circle class="plot-dot" cx="10" cy="88" r="4" /><circle class="plot-dot" cx="62" cy="31" r="4" />
+            <circle class="plot-dot" cx="118" cy="70" r="4" /><circle class="plot-dot" cx="176" cy="66" r="4" />
+            <circle class="plot-dot" cx="232" cy="22" r="4" />
+            <circle class="plot-probe" cx="146" cy="83" r="5" />
+          </svg>
+        </div>
+        <div class="module-body">
+          <h3>Interpolation</h3>
+          <p>Estimate values between known points with Newton's difference formulas or Lagrange polynomials —
+            with the difference table and the exact diagonal each formula reads from.</p>
+        </div>
+        <ul class="method-chips" aria-label="Methods">
+          <li>Newton Forward</li><li>Newton Backward</li><li>Divided Difference</li><li>Lagrange</li>
+        </ul>
+        <span class="module-link">Open interpolation <span aria-hidden="true">→</span></span>
+      </a>
 
-    // Floating Math Background Logic
-    const mathSymbols = ['&int;', '&sum;', '&Delta;', '&nabla;', 'f(x)', '&pi;', '&infin;', '&alpha;', '&beta;', 'x&sup2;', '&radic;'];
-    const bgContainer = document.getElementById('mathBgContainer');
+      <a href="{{ url_for('roots') }}" class="module-card" data-reveal style="--d: 80ms">
+        <div class="module-top">
+          <span class="module-num">02</span>
+          <span class="module-go" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg></span>
+        </div>
+        <div class="module-plot" aria-hidden="true">
+          <svg viewBox="0 0 240 110" preserveAspectRatio="none">
+            <line class="plot-axis" x1="0" y1="62" x2="240" y2="62" />
+            <path class="plot-line" pathLength="1" d="M10 100 C 60 100, 90 70, 120 62 S 190 10, 232 6" />
+            <path class="plot-tangent" d="M150 40 L 96 100" />
+            <circle class="plot-dot" cx="150" cy="40" r="4" />
+            <circle class="plot-probe" cx="120" cy="62" r="5" />
+          </svg>
+        </div>
+        <div class="module-body">
+          <h3>Root Finding</h3>
+          <p>Find where f(x) = 0. Brackets are located automatically, derivatives are computed symbolically,
+            and every iteration is tabulated until it converges.</p>
+        </div>
+        <ul class="method-chips" aria-label="Methods">
+          <li>Bisection</li><li>False Position</li><li>Newton–Raphson</li><li>Fixed Point</li>
+        </ul>
+        <span class="module-link">Open root finding <span aria-hidden="true">→</span></span>
+      </a>
 
-    function createMathSymbol() {
-      const el = document.createElement('div');
-      el.className = 'floating-math';
-      el.innerHTML = mathSymbols[Math.floor(Math.random() * mathSymbols.length)];
+      <a href="{{ url_for('curve_fitting') }}" class="module-card" data-reveal>
+        <div class="module-top">
+          <span class="module-num">03</span>
+          <span class="module-go" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg></span>
+        </div>
+        <div class="module-plot" aria-hidden="true">
+          <svg viewBox="0 0 240 110" preserveAspectRatio="none">
+            <path class="plot-line" pathLength="1" d="M10 96 C 80 90, 150 70, 232 12" />
+            <circle class="plot-dot" cx="20" cy="88" r="4" /><circle class="plot-dot" cx="52" cy="98" r="4" />
+            <circle class="plot-dot" cx="82" cy="80" r="4" /><circle class="plot-dot" cx="112" cy="86" r="4" />
+            <circle class="plot-dot" cx="140" cy="62" r="4" /><circle class="plot-dot" cx="170" cy="58" r="4" />
+            <circle class="plot-dot" cx="198" cy="32" r="4" /><circle class="plot-dot" cx="226" cy="24" r="4" />
+          </svg>
+        </div>
+        <div class="module-body">
+          <h3>Curve Fitting</h3>
+          <p>Fit linear, polynomial, exponential, logarithmic and power models by least squares — or let
+            Best Fit compare every model and choose the highest R².</p>
+        </div>
+        <ul class="method-chips" aria-label="Methods">
+          <li>Linear</li><li>Polynomial</li><li>Exponential</li><li>Logarithmic</li><li>Power</li>
+        </ul>
+        <span class="module-link">Open curve fitting <span aria-hidden="true">→</span></span>
+      </a>
 
-      // Randomize position, size, and animation duration
-      const leftPos = Math.random() * 100;
-      const size = Math.random() * 2 + 1; // 1rem to 3rem
-      const duration = Math.random() * 10 + 10; // 10s to 20s
-      const delay = Math.random() * 5;
+      <a href="{{ url_for('linear_equations') }}" class="module-card" data-reveal style="--d: 80ms">
+        <div class="module-top">
+          <span class="module-num">04</span>
+          <span class="module-go" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg></span>
+        </div>
+        <div class="module-plot module-plot--matrix" aria-hidden="true">
+          <svg viewBox="0 0 240 110" preserveAspectRatio="xMidYMid meet">
+            <path class="plot-bracket" d="M60 14 h-10 v82 h10 M180 14 h10 v82 h-10" />
+            <line class="plot-sep" x1="150" y1="18" x2="150" y2="92" />
+            <g class="plot-matrix">
+              <text x="72" y="38">4</text><text x="100" y="38">1</text><text x="128" y="38">1</text><text x="162" y="38">6</text>
+              <text x="72" y="62">1</text><text x="100" y="62">5</text><text x="128" y="62">2</text><text x="162" y="62">8</text>
+              <text x="72" y="86">1</text><text x="100" y="86">2</text><text x="128" y="86">6</text><text x="162" y="86">9</text>
+            </g>
+            <path class="plot-line plot-diag" pathLength="1" d="M70 30 L 138 82" />
+          </svg>
+        </div>
+        <div class="module-body">
+          <h3>Linear Systems</h3>
+          <p>Solve systems of 2–5 equations directly with Gauss–Jordan elimination, or iteratively with Jacobi and
+            Gauss–Seidel after an automatic diagonal-dominance check.</p>
+        </div>
+        <ul class="method-chips" aria-label="Methods">
+          <li>Gauss–Jordan</li><li>Gauss–Jacobi</li><li>Gauss–Seidel</li>
+        </ul>
+        <span class="module-link">Open linear systems <span aria-hidden="true">→</span></span>
+      </a>
+    </div>
+  </div>
+</section>
 
-      el.style.left = `${leftPos}%`;
-      el.style.fontSize = `${size}rem`;
-      el.style.animationDuration = `${duration}s`;
-      el.style.animationDelay = `${delay}s`;
+<!-- ============================== FEATURES ============================== -->
+<section class="section section--alt" id="features" aria-labelledby="featuresTitle">
+  <div class="container">
+    <header class="section-head" data-reveal>
+      <p class="eyebrow">Why it helps</p>
+      <h2 class="section-title" id="featuresTitle">Answers you can check, not just copy.</h2>
+      <p class="section-lede">Built around the way numerical methods are taught: every intermediate value is visible,
+        so you can follow the method, verify the result and learn where it comes from.</p>
+    </header>
 
-      bgContainer.appendChild(el);
+    <div class="feature-grid">
+      <article class="feature" data-reveal>
+        <span class="feature-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h6" /><path d="m15 17 2 2 4-4" /></svg></span>
+        <h3>Complete worked solutions</h3>
+        <p>Substitutions, difference tables, normal equations and iteration tables are typeset in LaTeX, step by step.</p>
+      </article>
+      <article class="feature" data-reveal style="--d: 60ms">
+        <span class="feature-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.5" fill="currentColor" /></svg></span>
+        <h3>Smart method selection</h3>
+        <p>Auto picks forward, backward or divided differences from the spacing; Best Fit chooses the model with the highest R².</p>
+      </article>
+      <article class="feature" data-reveal style="--d: 120ms">
+        <span class="feature-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3z" /><path d="m9 12 2 2 4-4" /></svg></span>
+        <h3>Convergence checks</h3>
+        <p>Verifies |g′(x)| &lt; 1 for fixed-point iteration, tests diagonal dominance and reorders rows before Jacobi or Seidel.</p>
+      </article>
+      <article class="feature" data-reveal>
+        <span class="feature-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18" /><path d="M7 15c2-6 4-8 6-4s4 2 6-5" /></svg></span>
+        <h3>Plots that explain</h3>
+        <p>See the interpolating polynomial with extrapolation zones shaded, and fitted curves drawn against your data.</p>
+      </article>
+      <article class="feature" data-reveal style="--d: 60ms">
+        <span class="feature-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="12" height="14" rx="2" /><path d="M16 17v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2" /></svg></span>
+        <h3>Paste from spreadsheets</h3>
+        <p>Copy two columns from Excel, Sheets or a CSV and paste them straight into the data table.</p>
+      </article>
+      <article class="feature" data-reveal style="--d: 120ms">
+        <span class="feature-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="14" height="11" rx="2" /><rect x="17" y="8" width="5" height="12" rx="1.5" /><path d="M6 19h6" /></svg></span>
+        <h3>Works on every screen</h3>
+        <p>Responsive from phone to desktop, fully keyboard accessible, with light and dark themes.</p>
+      </article>
+    </div>
 
-      // Remove element after it floats up to prevent DOM bloat
-      setTimeout(() => {
-        el.remove();
-      }, (duration + delay) * 1000);
-    }
+    <ol class="flow" aria-label="How it works">
+      <li class="flow-step" data-reveal>
+        <span class="flow-num">1</span>
+        <div>
+          <h3>Enter the problem</h3>
+          <p>Type data points, a function or a coefficient matrix — or load an example.</p>
+        </div>
+      </li>
+      <li class="flow-step" data-reveal style="--d: 80ms">
+        <span class="flow-num">2</span>
+        <div>
+          <h3>Choose a method</h3>
+          <p>Pick one explicitly, or let Auto and Best Fit decide for you.</p>
+        </div>
+      </li>
+      <li class="flow-step" data-reveal style="--d: 160ms">
+        <span class="flow-num">3</span>
+        <div>
+          <h3>Read the working</h3>
+          <p>Follow the derivation, iteration table, final answer and plot.</p>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>
 
-    // Spawn symbols initially and periodically
-    for (let i = 0; i < 15; i++) {
-      createMathSymbol();
-    }
-    setInterval(createMathSymbol, 2000);
+<!-- ============================== CTA ============================== -->
+<section class="section section--tight" aria-labelledby="ctaTitle">
+  <div class="container">
+    <div class="cta" data-reveal>
+      <div class="cta-copy">
+        <h2 id="ctaTitle">Bring a problem. Leave with the working.</h2>
+        <p>No sign-up, no installation — open a module and start computing.</p>
+      </div>
+      <div class="cta-actions">
+        <a href="{{ url_for('interpolation') }}" class="btn btn-on-dark btn-lg">Open interpolation</a>
+        <a href="{{ url_for('linear_equations') }}" class="btn btn-outline-dark btn-lg">Solve a linear system</a>
+      </div>
+    </div>
+  </div>
+</section>
 
-  </script>
-</body>
+{% endblock %}
 
-</html>
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='home.js') }}"></script>
+{% endblock %}

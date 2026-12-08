@@ -64,13 +64,20 @@ Numerical Workbench/
 ├── api/
 │   └── index.py            # Vercel serverless entry point wrapping Flask app
 ├── templates/
-│   ├── dashboard.html      # Main modern academic dashboard page
+│   ├── base.html           # Shared layout: navigation, theme, footer
+│   ├── dashboard.html      # Landing page with live method demonstrations
 │   ├── index.html          # Interpolation calculator module view
 │   ├── roots.html          # Root finding methods solver view
 │   ├── curve_fitting.html  # Curve fitting & regression analysis view
 │   └── linear_equations.html # Systems of linear equations solver view
 ├── static/
-│   └── style.css           # Centralized CSS design system & responsive layout
+│   ├── style.css           # Design system: tokens, components, light/dark themes
+│   ├── app.js              # Shared UI: theme, navigation, scroll reveal, helpers
+│   ├── home.js             # Landing-page hero visualisation (canvas)
+│   ├── script.js           # Interpolation module
+│   ├── roots.js            # Root finding module
+│   ├── curve_fitting.js    # Curve fitting module
+│   └── linear_equations.js # Linear systems module (solved client-side)
 ├── app.py                  # Core Flask backend & SymPy numerical engine
 ├── requirements.txt        # Python dependency manifest
 ├── vercel.json             # Vercel deployment configuration & route rewrites
@@ -97,10 +104,12 @@ Numerical Workbench/
 
 ## 🎨 UI/UX & Design System
 
-- **Typography**: Display typography powered by **Fraunces** (serif) paired with **Inter** (sans-serif) for body text and **IBM Plex Mono** for matrix inputs.
-- **Adaptive Sizing**: Configured with desktop scale factors (`zoom: 1.25x`) and responsive break-points ($\le 900\text{px}$ & $\le 600\text{px}$) for mobile and tablet devices.
-- **Color System**: Curated HSL-tailored academic palette supporting seamless **Light / Dark Mode** toggling via CSS custom properties (`var(--paper)`, `var(--ink)`, `var(--rule)`).
-- **Typesetting**: Live math expression rendering via **KaTeX**.
+- **Shared layout**: Every page extends `templates/base.html` (Jinja inheritance), so navigation, the theme toggle and the footer are defined once.
+- **Design tokens**: Colours, spacing, radii and shadows are CSS custom properties in `static/style.css`, with a complete **light and dark theme** that follows the OS setting until the user chooses one.
+- **Typography**: **Inter** for the interface, **Fraunces** italic for display accents and **IBM Plex Mono** for numbers and inputs.
+- **Motion**: Scroll-triggered reveals, cross-page view transitions and a live, computed hero visualisation (Newton–Raphson, Lagrange, least squares). All motion respects `prefers-reduced-motion`, and the hero animation pauses when off-screen.
+- **Responsive & accessible**: Layouts adapt from 320 px phones to wide desktops; skip link, visible focus states, labelled controls, keyboard-operable menus and tabs, and `aria-live` result regions.
+- **Typesetting & plots**: Math rendered with **KaTeX**; charts drawn with **Chart.js** (pinned version) using theme-aware colours.
 
 ---
 

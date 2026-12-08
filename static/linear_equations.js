@@ -1,3 +1,6 @@
+/* ==========================================================================
+   Systems of linear equations — solved in the browser
+   ========================================================================== */
 document.addEventListener("DOMContentLoaded", () => {
   const methodSelect = document.getElementById("methodSelect");
   const numVariablesSelect = document.getElementById("numVariables");
@@ -5,115 +8,159 @@ document.addEventListener("DOMContentLoaded", () => {
   const seidelSettings = document.getElementById("seidelSettings");
   const guessContainer = document.getElementById("guessContainer");
   const calculateBtn = document.getElementById("calculateBtn");
+  const errorMsg = document.getElementById("errorMsg");
 
-  const emptyState = document.getElementById("emptyState");
-  const loadingState = document.getElementById("loadingState");
-  const resultsContent = document.getElementById("resultsContent");
+  const states = {
+    empty: document.getElementById("emptyState"),
+    loading: document.getElementById("loadingState"),
+    results: document.getElementById("resultsContent"),
+  };
   const stepsWrap = document.getElementById("stepsWrap");
   const iterationTableContainer = document.getElementById("iterationTableContainer");
   const iterTableHead = document.getElementById("iterTableHead");
   const iterTableBody = document.getElementById("iterTableBody");
+  const finalAnswerContainer = document.getElementById("finalAnswerContainer");
+  const finalAnswerBox = document.getElementById("finalAnswerBox");
 
-  const varNames = ['x', 'y', 'z', 'w', 'v'];
+  const varNames = ["x", "y", "z", "w", "v"];
+  const ITERATIVE = ["gauss_seidel", "jacobi"];
 
-  // Initialize Matrix Inputs
-  function initMatrix() {
-    const n = parseInt(numVariablesSelect.value);
-    
-    // Build Matrix A | B
-    let html = `<div style="display: grid; gap: 8px; grid-template-columns: repeat(${n + 1}, minmax(80px, 1fr)); align-items: center;">`;
-    
-    // Headers
-    for (let j = 0; j < n; j++) {
-      html += `<div style="text-align: center; font-weight: 600; font-family: var(--font-mono); font-size: 14px; margin-bottom: 4px;">${varNames[j]}</div>`;
+  // KaTeX \textcolor needs concrete colours: read them from the active theme.
+  const hex = (name, fallback) => NW.cssVar(name) || fallback;
+
+  // ------------------------------------------------------------------
+  // Matrix inputs
+  // ------------------------------------------------------------------
+  const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+  /** Random, strictly diagonally dominant system so every method converges. */
+  function randomSystem(n) {
+    const A = [];
+    const B = [];
+    for (let i = 0; i < n; i++) {
+      const row = [];
+      let off = 0;
+      for (let j = 0; j < n; j++) {
+        if (i === j) { row.push(0); continue; }
+        const v = randInt(-5, 6);
+        row.push(v);
+        off += Math.abs(v);
+      }
+      row[i] = off + randInt(2, 9);
+      A.push(row);
+      B.push(randInt(-20, 40));
     }
-    html += `<div style="text-align: center; font-weight: 600; font-family: var(--font-mono); font-size: 14px; margin-bottom: 4px; padding-left: 8px; border-left: 2px solid var(--rule);">B</div>`;
+    return { A, B };
+  }
+
+  function initMatrix() {
+    const n = parseInt(numVariablesSelect.value, 10);
+    const { A, B } = randomSystem(n);
+
+    const grid = document.createElement("div");
+    grid.className = "matrix-grid";
+    grid.style.setProperty("--cols", n + 1);
+
+    for (let j = 0; j < n; j++) {
+      const h = document.createElement("div");
+      h.className = "matrix-head";
+      h.textContent = varNames[j];
+      grid.appendChild(h);
+    }
+    const hb = document.createElement("div");
+    hb.className = "matrix-head matrix-b";
+    hb.textContent = "B";
+    grid.appendChild(hb);
+
+    const cell = (id, value, label) => {
+      const input = document.createElement("input");
+      input.type = "number";
+      input.step = "any";
+      input.id = id;
+      input.className = "input input-mono matrix-input";
+      input.value = value;
+      input.setAttribute("aria-label", label);
+      return input;
+    };
 
     for (let i = 0; i < n; i++) {
       for (let j = 0; j < n; j++) {
-        html += `<input type="number" step="any" id="cell_${i}_${j}" class="x-input" style="text-align: right;" value="${Math.floor(Math.random() * 30) + 1}">`;
+        grid.appendChild(cell(`cell_${i}_${j}`, A[i][j], `Equation ${i + 1}, coefficient of ${varNames[j]}`));
       }
-      html += `<div style="padding-left: 8px; border-left: 2px solid var(--rule);"><input type="number" step="any" id="cell_${i}_b" class="y-input" style="text-align: right; width: 100%;" value="${Math.floor(Math.random() * 30) + 1}"></div>`;
+      const wrap = document.createElement("div");
+      wrap.className = "matrix-b";
+      wrap.appendChild(cell(`cell_${i}_b`, B[i], `Equation ${i + 1}, constant`));
+      grid.appendChild(wrap);
     }
-    html += `</div>`;
-    matrixContainer.innerHTML = html;
+    matrixContainer.replaceChildren(grid);
 
-    // Initial Guesses (for Gauss-Seidel)
-    let guessHtml = "";
-    for (let j = 0; j < n; j++) {
-      guessHtml += `<div style="flex: 1; min-width: 80px; display: flex; align-items: center; gap: 4px;">
-        <span style="font-family: var(--font-mono); font-size: 14px; font-weight: 600;">${varNames[j]}₀</span>
-        <input type="number" step="any" id="guess_${j}" class="x-input" value="0">
-      </div>`;
-    }
-    guessContainer.innerHTML = guessHtml;
+    // Initial guesses (Jacobi / Gauss–Seidel)
+    guessContainer.replaceChildren(...varNames.slice(0, n).map((name, j) => {
+      const item = document.createElement("label");
+      item.className = "guess-item";
+      const tag = document.createElement("span");
+      tag.textContent = `${name}₀`;
+      const input = cell(`guess_${j}`, 0, `Initial guess for ${name}`);
+      item.append(tag, input);
+      return item;
+    }));
   }
 
   function updateMethod() {
-    const method = methodSelect.value;
-    if (method === "gauss_seidel" || method === "jacobi") {
-      seidelSettings.style.display = "block";
-    } else {
-      seidelSettings.style.display = "none";
-    }
+    seidelSettings.hidden = !ITERATIVE.includes(methodSelect.value);
+    NW.hideError(errorMsg);
   }
 
-  numVariablesSelect.addEventListener("change", initMatrix);
+  function showEmpty() {
+    NW.setState("empty", states);
+    NW.hideError(errorMsg);
+  }
+
+  numVariablesSelect.addEventListener("change", () => { initMatrix(); showEmpty(); });
   methodSelect.addEventListener("change", updateMethod);
-  const loadExampleBtn = document.getElementById("loadExample");
-  if (loadExampleBtn) {
-    loadExampleBtn.addEventListener("click", initMatrix);
-  }
-  
-  const clearBtn = document.getElementById("clearBtn");
-  if (clearBtn) {
-    clearBtn.addEventListener("click", () => {
-       const inputs = document.querySelectorAll("#matrixContainer input, #guessContainer input");
-       inputs.forEach(input => input.value = "");
-    });
-  }
+  document.getElementById("loadExample").addEventListener("click", initMatrix);
+  document.getElementById("clearBtn").addEventListener("click", () => {
+    document.querySelectorAll("#matrixContainer input, #guessContainer input").forEach((input) => { input.value = ""; });
+    showEmpty();
+  });
 
   initMatrix();
   updateMethod();
 
-  // Helper: Format Number
+  // ------------------------------------------------------------------
+  // Formatting helpers
+  // ------------------------------------------------------------------
   function fmt(num) {
     if (Number.isInteger(num)) return num.toString();
     return Number(num.toFixed(4)).toString();
   }
 
-  // Helper: Format Matrix for LaTeX
   function matrixToLatex(A, B, highlightRow = -1) {
+    const hl = hex("--accent", "#0d7a70");
     let latex = "\\begin{bmatrix}\n";
     for (let i = 0; i < A.length; i++) {
-      let rowStr = A[i].map(v => fmt(v)).join(" & ");
-      rowStr += ` & | & ${fmt(B[i])}`;
+      let rowStr = A[i].map((v) => fmt(v)).join(" & ") + ` & | & ${fmt(B[i])}`;
       if (i === highlightRow) {
-         // rudimentary way to highlight row in katex, \rowcolor is not supported fully, just text color
-         rowStr = `\\textcolor{#2980b9}{${A[i].map(v => fmt(v)).join("} & \\textcolor{#2980b9}{")}} & | & \\textcolor{#2980b9}{${fmt(B[i])}}`;
+        rowStr = `\\textcolor{${hl}}{${A[i].map((v) => fmt(v)).join(`} & \\textcolor{${hl}}{`)}} & | & \\textcolor{${hl}}{${fmt(B[i])}}`;
       }
       latex += rowStr + " \\\\\n";
     }
-    latex += "\\end{bmatrix}";
-    return latex;
+    return latex + "\\end{bmatrix}";
   }
 
+  // ------------------------------------------------------------------
   // Solvers
+  // ------------------------------------------------------------------
   function solveGaussJordan(A, B) {
     const n = A.length;
-    let steps = [];
-    
-    // Copy arrays to avoid mutating originals
-    let a = A.map(row => [...row]);
-    let b = [...B];
+    const steps = [];
+    const a = A.map((row) => [...row]);
+    const b = [...B];
 
-    steps.push({
-      desc: "Initial Augmented Matrix:",
-      latex: matrixToLatex(a, b)
-    });
+    steps.push({ desc: "Initial augmented matrix:", latex: matrixToLatex(a, b) });
 
     for (let i = 0; i < n; i++) {
-      // 1. Partial Pivoting
+      // 1. Partial pivoting
       let maxEl = Math.abs(a[i][i]);
       let maxRow = i;
       for (let k = i + 1; k < n; k++) {
@@ -122,493 +169,377 @@ document.addEventListener("DOMContentLoaded", () => {
           maxRow = k;
         }
       }
-
-      if (maxEl === 0) {
-        return { error: "Matrix is singular or near singular." };
-      }
+      if (maxEl === 0) return { error: "The matrix is singular (or nearly singular), so the system has no unique solution." };
 
       if (maxRow !== i) {
-        // Swap rows
         [a[i], a[maxRow]] = [a[maxRow], a[i]];
         [b[i], b[maxRow]] = [b[maxRow], b[i]];
-        steps.push({
-          desc: `Swap Row ${i + 1} and Row ${maxRow + 1} (Partial Pivoting):`,
-          latex: matrixToLatex(a, b, i)
-        });
+        steps.push({ desc: `Swap Row ${i + 1} and Row ${maxRow + 1} (partial pivoting):`, latex: matrixToLatex(a, b, i) });
       }
 
-      // 2. Normalize Pivot Row
-      let pivot = a[i][i];
+      // 2. Normalise the pivot row
+      const pivot = a[i][i];
       if (pivot !== 1 && pivot !== 0) {
-        for (let j = i; j < n; j++) {
-           a[i][j] /= pivot;
-        }
+        for (let j = i; j < n; j++) a[i][j] /= pivot;
         b[i] /= pivot;
-        steps.push({
-          desc: `Row ${i + 1} &larr; Row ${i + 1} / (${fmt(pivot)}) (Normalize Pivot):`,
-          latex: matrixToLatex(a, b, i)
-        });
+        steps.push({ desc: `Row ${i + 1} &larr; Row ${i + 1} / (${fmt(pivot)}) (normalise pivot):`, latex: matrixToLatex(a, b, i) });
       }
 
-      // 3. Eliminate all other rows in current column
+      // 3. Eliminate the column in every other row
       for (let k = 0; k < n; k++) {
         if (k === i) continue;
-        let factor = a[k][i];
+        const factor = a[k][i];
         if (factor !== 0) {
-          for (let j = i; j < n; j++) {
-            a[k][j] -= factor * a[i][j];
-          }
+          for (let j = i; j < n; j++) a[k][j] -= factor * a[i][j];
           b[k] -= factor * b[i];
-          steps.push({
-            desc: `Row ${k + 1} &larr; Row ${k + 1} - (${fmt(factor)}) &times; Row ${i + 1}:`,
-            latex: matrixToLatex(a, b, k)
-          });
+          steps.push({ desc: `Row ${k + 1} &larr; Row ${k + 1} &minus; (${fmt(factor)}) &times; Row ${i + 1}:`, latex: matrixToLatex(a, b, k) });
         }
       }
     }
 
-    let roots = b.map(val => fmt(val));
-    return { roots, steps, method: "Gauss Jordan Elimination" };
+    return { roots: b.map((v) => fmt(v)), steps, method: "Gauss–Jordan Elimination", failed: false };
   }
 
-  function solveGaussSeidel(A, B, x0, tol, maxIter, isJacobi) {
+  function solveIterative(A, B, x0, tol, maxIter, isJacobi) {
     if (maxIter > 5000) maxIter = 5000;
     const n = A.length;
+    const indigo = hex("--indigo", "#4f46e5");
+    const success = hex("--success", "#15803d");
     let x = [...x0];
-    let iterations = [];
-    let steps = [];
+    const iterations = [];
+    const steps = [];
 
-    let A_latex = "\\begin{pmatrix} " + A.map(row => row.map(v => fmt(v)).join(" & ")).join(" \\\\ ") + " \\end{pmatrix}";
-    let X_latex = "\\begin{pmatrix} " + varNames.slice(0, n).join(" \\\\ ") + " \\end{pmatrix}";
-    let B_latex = "\\begin{pmatrix} " + B.map(v => fmt(v)).join(" \\\\ ") + " \\end{pmatrix}";
+    const A_latex = "\\begin{pmatrix} " + A.map((row) => row.map((v) => fmt(v)).join(" & ")).join(" \\\\ ") + " \\end{pmatrix}";
+    const X_latex = "\\begin{pmatrix} " + varNames.slice(0, n).join(" \\\\ ") + " \\end{pmatrix}";
+    const B_latex = "\\begin{pmatrix} " + B.map((v) => fmt(v)).join(" \\\\ ") + " \\end{pmatrix}";
+    const initialLatex = n > 3
+      ? `\\begin{aligned} A &= ${A_latex} \\\\[8pt] X &= ${X_latex} \\\\[8pt] B &= ${B_latex} \\end{aligned}`
+      : `A = ${A_latex}, \\quad X = ${X_latex}, \\quad B = ${B_latex}`;
+    steps.push({ desc: "Note: Initial system (AX = B):", latex: initialLatex });
 
-    let initialLatex = `A = ${A_latex}, \\quad X = ${X_latex}, \\quad B = ${B_latex}`;
-    if (n > 3) {
-       initialLatex = `\\begin{aligned} A &= ${A_latex} \\\\[8pt] X &= ${X_latex} \\\\[8pt] B &= ${B_latex} \\end{aligned}`;
-    }
-    steps.push({
-      desc: "Note: Initial System (AX = B):",
-      latex: initialLatex
-    });
-
-    // Step 1: Check strict diagonal dominance
+    // Step 1: strict diagonal dominance
     let isDominant = true;
-    let domSteps = [];
+    const domSteps = [];
     for (let i = 0; i < n; i++) {
-       let diag = Math.abs(A[i][i]);
-       let sum = 0;
-       let sumStr = [];
-       for (let j = 0; j < n; j++) {
-          if (i !== j) {
-             sum += Math.abs(A[i][j]);
-             sumStr.push(`|${fmt(A[i][j])}|`);
-          }
-       }
-       let relation = diag > sum ? ">" : (diag === sum ? "=" : "<");
-       if (diag <= sum) isDominant = false;
-       if (n > 3) {
-          domSteps.push(`\\begin{aligned} &|a_{${i+1}${i+1}}| = ${fmt(diag)} \\\\ &\\sum |a_{${i+1}j}| = ${sumStr.join(" + ")} = ${fmt(sum)} \\\\ &\\implies ${fmt(diag)} ${relation} ${fmt(sum)} \\end{aligned}`);
-       } else {
-          domSteps.push(`|a_{${i+1}${i+1}}| = ${fmt(diag)} ${relation} \\sum |a_{${i+1}j}| = ${sumStr.join(" + ")} = ${fmt(sum)}`);
-       }
+      const diag = Math.abs(A[i][i]);
+      let sum = 0;
+      const sumStr = [];
+      for (let j = 0; j < n; j++) {
+        if (i !== j) {
+          sum += Math.abs(A[i][j]);
+          sumStr.push(`|${fmt(A[i][j])}|`);
+        }
+      }
+      const relation = diag > sum ? ">" : diag === sum ? "=" : "<";
+      if (diag <= sum) isDominant = false;
+      domSteps.push(n > 3
+        ? `\\begin{aligned} &|a_{${i + 1}${i + 1}}| = ${fmt(diag)} \\\\ &\\sum |a_{${i + 1}j}| = ${sumStr.join(" + ")} = ${fmt(sum)} \\\\ &\\implies ${fmt(diag)} ${relation} ${fmt(sum)} \\end{aligned}`
+        : `|a_{${i + 1}${i + 1}}| = ${fmt(diag)} ${relation} \\sum |a_{${i + 1}j}| = ${sumStr.join(" + ")} = ${fmt(sum)}`);
     }
-
     steps.push({
-      desc: "Step 1: Check Strict Diagonal Dominance:",
-      latex: domSteps.join(" \\\\[8pt] \n") + "\\\\[12pt] \\text{" + (isDominant ? "Matrix is strictly diagonally dominant." : "Matrix is NOT strictly diagonally dominant.") + "}"
+      desc: "Step 1: Check strict diagonal dominance:",
+      latex: domSteps.join(" \\\\[8pt] \n") + "\\\\[12pt] \\text{" + (isDominant ? "The matrix is strictly diagonally dominant." : "The matrix is NOT strictly diagonally dominant.") + "}",
     });
 
     if (!isDominant) {
-      let newA = [];
-      let newB = [];
-      let used = new Array(n).fill(false);
+      const newA = [];
+      const newB = [];
+      const used = new Array(n).fill(false);
+      const perm = [];
       let canMakeDominant = true;
-      let perm = [];
-      
+
       for (let i = 0; i < n; i++) {
-         let found = false;
-         for (let r = 0; r < n; r++) {
-            if (used[r]) continue;
-            let diag = Math.abs(A[r][i]);
-            let sum = 0;
-            for (let c = 0; c < n; c++) {
-               if (c !== i) sum += Math.abs(A[r][c]);
-            }
-            if (diag > sum) {
-               newA[i] = [...A[r]];
-               newB[i] = B[r];
-               used[r] = true;
-               found = true;
-               perm.push(r);
-               break;
-            }
-         }
-         if (!found) {
-            canMakeDominant = false;
+        let found = false;
+        for (let r = 0; r < n; r++) {
+          if (used[r]) continue;
+          const diag = Math.abs(A[r][i]);
+          let sum = 0;
+          for (let c = 0; c < n; c++) if (c !== i) sum += Math.abs(A[r][c]);
+          if (diag > sum) {
+            newA[i] = [...A[r]];
+            newB[i] = B[r];
+            used[r] = true;
+            found = true;
+            perm.push(r);
             break;
-         }
-      }
-      
-      if (canMakeDominant) {
-         A = newA;
-         B = newB;
-
-         let currentOrder = [];
-         for(let i=0; i<n; i++) currentOrder.push(i);
-         let swapLatexStrs = [];
-         
-         for (let i = 0; i < n; i++) {
-            let targetOld = perm[i];
-            let currentIdx = currentOrder.indexOf(targetOld);
-            if (currentIdx !== i) {
-               swapLatexStrs.push(`R_{${i+1}} \\leftrightarrow R_{${currentIdx+1}}`);
-               let temp = currentOrder[i];
-               currentOrder[i] = currentOrder[currentIdx];
-               currentOrder[currentIdx] = temp;
-            }
-         }
-         
-         let finalLatexStr = matrixToLatex(A, B);
-         if (swapLatexStrs.length > 0) {
-            let swapStr = `\\textcolor{#4caf50}{${swapLatexStrs.join("; \\quad ")}${swapLatexStrs.length > 0 ? ';' : ''}}`;
-            finalLatexStr = swapStr + " \\\\[12pt] \n" + finalLatexStr;
-         }
-
-         steps.push({
-            desc: "Step 1.1: Rearranged rows to achieve strict diagonal dominance:",
-            latex: finalLatexStr
-         });
-      } else {
-         steps.push({
-            desc: "Note: Could not rearrange rows to make it strictly diagonally dominant. The method may not converge.",
-            latex: ""
-         });
-      }
-    }
-    // Show equations formulation (Old way: Step 2)
-    let eqStepsOld = [];
-    for (let i = 0; i < n; i++) {
-       let eqStr = `${varNames[i]} = \\frac{${fmt(B[i])}`;
-       for (let j = 0; j < n; j++) {
-         if (i !== j) {
-           let sign = A[i][j] >= 0 ? "-" : "+";
-           eqStr += ` ${sign} ${fmt(Math.abs(A[i][j]))}${varNames[j]}`;
-         }
-       }
-       eqStr += `}{${fmt(A[i][i])}}`;
-       eqStepsOld.push(eqStr);
-    }
-    steps.push({
-      desc: "Step 2: Isolate each variable:",
-      latex: eqStepsOld.join(" \\\\[8pt] \n")
-    });
-
-    // Show iterative formulation (New way: Step 3)
-    let eqStepsIterative = [];
-    for (let i = 0; i < n; i++) {
-       let leftVar = `${varNames[i]}^{(k)}`;
-       let diagTerm = fmt(A[i][i]);
-       let fractionPrefix = `\\frac{1}{${diagTerm}}`;
-       if (diagTerm === "1") fractionPrefix = "";
-       else if (diagTerm === "-1") fractionPrefix = "-";
-
-       let rhsInner = `${fmt(B[i])}`;
-       for (let j = 0; j < n; j++) {
-         if (i !== j) {
-           let sign = A[i][j] >= 0 ? "-" : "+";
-           let val = fmt(Math.abs(A[i][j]));
-           if (val === "1") val = "";
-           let sup = isJacobi ? "^{(k-1)}" : (j < i ? "^{(k)}" : "^{(k-1)}");
-           rhsInner += ` ${sign} ${val}${varNames[j]}${sup}`;
-         }
-       }
-       
-       let eqStr = `${leftVar} = ${fractionPrefix} \\left( ${rhsInner} \\right)`;
-       eqStepsIterative.push(eqStr);
-    }
-    steps.push({
-      desc: "Step 3: Formulate Iterative Equations:",
-      latex: eqStepsIterative.join(" \\\\[8pt] \n")
-    });
-
-    let header = ["n"];
-    for(let i=0; i<n; i++) header.push(varNames[i]);
-    header.push("Error");
-
-    // Prepare Step 4 content
-    let step4LatexArr = [];
-    let initValsStr = [];
-    for(let i=0; i<n; i++) {
-       initValsStr.push(`${varNames[i]}^{(0)} = ${fmt(x0[i])}`);
-    }
-    step4LatexArr.push(`\\begin{aligned} & \\text{Take the initial values } ${initValsStr.join(", ")} \\text{ and set } k=1 \\text{ for iteration-1.} \\end{aligned}`);
-
-    let prevX = [...x];
-    for (let k = 1; k <= maxIter; k++) {
-      let maxErr = 0;
-      let newX = [...x]; // Temporary array for Jacobi
-      let iterEqs = [];
-      for (let i = 0; i < n; i++) {
-        let sum = B[i];
-        
-        let leftVar, fractionPrefix, rhsFormula, rhsSubst;
-        if (k <= 10) {
-          leftVar = `${varNames[i]}^{(${k})}`;
-          let diagTerm = fmt(A[i][i]);
-          fractionPrefix = `\\frac{1}{${diagTerm}}`;
-          if (diagTerm === "1") fractionPrefix = "";
-          else if (diagTerm === "-1") fractionPrefix = "-";
-          rhsFormula = `${fmt(B[i])}`;
-          rhsSubst = `${fmt(B[i])}`;
-        }
-        
-        for (let j = 0; j < n; j++) {
-          if (i !== j) {
-            let usedVal = isJacobi ? prevX[j] : newX[j];
-            sum -= A[i][j] * usedVal;
-            
-            if (k <= 10) {
-              let sign = A[i][j] >= 0 ? "-" : "+";
-              let val = fmt(Math.abs(A[i][j]));
-              if (val === "1") val = "";
-              let sup = isJacobi ? `^{(${k-1})}` : (j < i ? `^{(${k})}` : `^{(${k-1})}`);
-              rhsFormula += ` ${sign} ${val}${varNames[j]}${sup}`;
-              
-              let numValStr = fmt(usedVal);
-              if(numValStr.startsWith("-")) numValStr = `(${numValStr})`;
-              let multSign = val === "" ? "" : val + " \\times ";
-              rhsSubst += ` ${sign} ${multSign}${numValStr}`;
-            }
           }
         }
-        let newXi = sum / A[i][i];
-        
-        if (k <= 10) {
-          iterEqs.push(`${leftVar} = ${fractionPrefix} \\left( ${rhsFormula} \\right) = ${fractionPrefix} \\left( ${rhsSubst} \\right) = ${fmt(newXi)}`);
+        if (!found) { canMakeDominant = false; break; }
+      }
+
+      if (canMakeDominant) {
+        A = newA;
+        B = newB;
+        const order = Array.from({ length: n }, (_, i) => i);
+        const swaps = [];
+        for (let i = 0; i < n; i++) {
+          const idx = order.indexOf(perm[i]);
+          if (idx !== i) {
+            swaps.push(`R_{${i + 1}} \\leftrightarrow R_{${idx + 1}}`);
+            [order[i], order[idx]] = [order[idx], order[i]];
+          }
         }
-        
-        let err = Math.abs(newXi - prevX[i]);
+        let latex = matrixToLatex(A, B);
+        if (swaps.length > 0) latex = `\\textcolor{${success}}{${swaps.join("; \\quad ")};}` + " \\\\[12pt] \n" + latex;
+        steps.push({ desc: "Step 1.1: Rearrange rows to achieve strict diagonal dominance:", latex });
+      } else {
+        steps.push({ desc: "Note: The rows could not be rearranged to make the matrix strictly diagonally dominant, so the method may not converge.", latex: "" });
+      }
+    }
+
+    // Step 2: isolate each variable
+    const isolated = [];
+    for (let i = 0; i < n; i++) {
+      let eq = `${varNames[i]} = \\frac{${fmt(B[i])}`;
+      for (let j = 0; j < n; j++) {
+        if (i !== j) eq += ` ${A[i][j] >= 0 ? "-" : "+"} ${fmt(Math.abs(A[i][j]))}${varNames[j]}`;
+      }
+      isolated.push(eq + `}{${fmt(A[i][i])}}`);
+    }
+    steps.push({ desc: "Step 2: Isolate each variable:", latex: isolated.join(" \\\\[8pt] \n") });
+
+    // Step 3: iterative formulation
+    const prefixFor = (i) => {
+      const d = fmt(A[i][i]);
+      return d === "1" ? "" : d === "-1" ? "-" : `\\frac{1}{${d}}`;
+    };
+    const iterative = [];
+    for (let i = 0; i < n; i++) {
+      let rhs = `${fmt(B[i])}`;
+      for (let j = 0; j < n; j++) {
+        if (i !== j) {
+          let val = fmt(Math.abs(A[i][j]));
+          if (val === "1") val = "";
+          const sup = isJacobi ? "^{(k-1)}" : j < i ? "^{(k)}" : "^{(k-1)}";
+          rhs += ` ${A[i][j] >= 0 ? "-" : "+"} ${val}${varNames[j]}${sup}`;
+        }
+      }
+      iterative.push(`${varNames[i]}^{(k)} = ${prefixFor(i)} \\left( ${rhs} \\right)`);
+    }
+    steps.push({ desc: "Step 3: Formulate the iterative equations:", latex: iterative.join(" \\\\[8pt] \n") });
+
+    const header = ["n", ...varNames.slice(0, n), "Error"];
+
+    // Step 4: iterations (first 10 shown in full)
+    const step4 = [];
+    const initVals = varNames.slice(0, n).map((v, i) => `${v}^{(0)} = ${fmt(x0[i])}`);
+    step4.push(`\\begin{aligned} & \\text{Take the initial values } ${initVals.join(", ")} \\text{ and set } k=1 \\text{ for iteration 1.} \\end{aligned}`);
+
+    let prevX = [...x];
+    let diverged = false;
+    for (let k = 1; k <= maxIter; k++) {
+      let maxErr = 0;
+      const newX = [...x];
+      const iterEqs = [];
+      for (let i = 0; i < n; i++) {
+        let sum = B[i];
+        let rhsFormula = `${fmt(B[i])}`;
+        let rhsSubst = `${fmt(B[i])}`;
+        for (let j = 0; j < n; j++) {
+          if (i === j) continue;
+          const usedVal = isJacobi ? prevX[j] : newX[j];
+          sum -= A[i][j] * usedVal;
+          if (k <= 10) {
+            const sign = A[i][j] >= 0 ? "-" : "+";
+            let val = fmt(Math.abs(A[i][j]));
+            if (val === "1") val = "";
+            const sup = isJacobi ? `^{(${k - 1})}` : j < i ? `^{(${k})}` : `^{(${k - 1})}`;
+            rhsFormula += ` ${sign} ${val}${varNames[j]}${sup}`;
+            let numStr = fmt(usedVal);
+            if (numStr.startsWith("-")) numStr = `(${numStr})`;
+            rhsSubst += ` ${sign} ${val === "" ? "" : val + " \\times "}${numStr}`;
+          }
+        }
+        const newXi = sum / A[i][i];
+        if (k <= 10) {
+          const p = prefixFor(i);
+          iterEqs.push(`${varNames[i]}^{(${k})} = ${p} \\left( ${rhsFormula} \\right) = ${p} \\left( ${rhsSubst} \\right) = ${fmt(newXi)}`);
+        }
+        const err = Math.abs(newXi - prevX[i]);
         if (err > maxErr) maxErr = err;
         newX[i] = newXi;
       }
-      
+
       if (k <= 10) {
-        let iterHeader = `& \\textcolor{#1e3799}{\\text{Iteration - ${k} (putting }} k=${k} \\textcolor{#1e3799}{\\text{):}}`;
-        let iterEqsAligned = iterEqs.map(eq => "& " + eq);
-        let iterStr = `\\begin{aligned} ${iterHeader} \\\\[8pt] \n` + iterEqsAligned.join(" \\\\[8pt] \n") + ` \\end{aligned}`;
-        step4LatexArr.push(iterStr);
+        const head = `& \\textcolor{${indigo}}{\\text{Iteration ${k} (putting }} k=${k} \\textcolor{${indigo}}{\\text{):}}`;
+        step4.push(`\\begin{aligned} ${head} \\\\[8pt] \n` + iterEqs.map((eq) => "& " + eq).join(" \\\\[8pt] \n") + " \\end{aligned}");
       } else if (k === 11) {
-        step4LatexArr.push(`\\text{... (Further iteration steps are hidden for performance, see table below)}`);
+        step4.push("\\text{… further iterations are summarised in the table below.}");
       }
-      
+
       x = [...newX];
+      iterations.push({ n: k, vals: [...x], err: maxErr });
 
-      iterations.push({
-         n: k,
-         vals: [...x],
-         err: maxErr
-      });
-
-      let match2Dec = true;
-      for (let i = 0; i < n; i++) {
-        if (newX[i].toFixed(2) !== prevX[i].toFixed(2)) {
-           match2Dec = false;
-           break;
-        }
-      }
-
-      if (match2Dec || maxErr < tol) {
-        break;
-      }
-      
-      if (!isFinite(maxErr) || maxErr > 1e15) {
-        iterations.diverged = true;
-        break;
-      }
-      
+      const match2Dec = newX.every((v, i) => v.toFixed(2) === prevX[i].toFixed(2));
+      if (match2Dec || maxErr < tol) break;
+      if (!isFinite(maxErr) || maxErr > 1e15) { diverged = true; break; }
       prevX = [...x];
     }
 
-    steps.push({
-       desc: "Step 4: Iterations",
-       latex: step4LatexArr
-    });
+    steps.push({ desc: "Step 4: Iterations", latex: step4 });
 
-    if (iterations.diverged) {
-       steps.push({
-         desc: "Note: Method diverged (numbers grew too large). The system cannot be solved using this method as the matrix is not diagonally dominant.",
-         latex: ""
-       });
-    } else if (iterations.length === maxIter && iterations[maxIter-1].err > tol) {
-       steps.push({
-         desc: "Note: Method did not converge within max iterations. Matrix may not be diagonally dominant.",
-         latex: ""
-       });
+    const last = iterations[iterations.length - 1];
+    const notConverged = !diverged && iterations.length === maxIter && last && last.err > tol;
+    if (diverged) {
+      steps.push({ desc: "Note: The method diverged (values grew without bound). This system cannot be solved with this method because the matrix is not diagonally dominant.", latex: "" });
+    } else if (notConverged) {
+      steps.push({ desc: "Note: The method did not converge within the maximum number of iterations. The matrix may not be diagonally dominant.", latex: "" });
     }
 
-    let roots = x.map(val => fmt(val));
-    return { roots, steps, method: isJacobi ? "Gauss Jacobi Elimination" : "Gauss Seidal Elimination", iterations, header };
+    return {
+      roots: x.map((v) => fmt(v)),
+      steps,
+      method: isJacobi ? "Gauss–Jacobi Iteration" : "Gauss–Seidel Iteration",
+      iterations,
+      header,
+      failed: diverged || notConverged,
+    };
   }
 
+  // ------------------------------------------------------------------
+  // Rendering
+  // ------------------------------------------------------------------
+  function renderSteps(steps) {
+    stepsWrap.innerHTML = "";
+    steps.forEach((step, idx) => {
+      const stepDiv = document.createElement("div");
+      stepDiv.className = "lin-step";
 
-  // Calculate Button Click
-  calculateBtn.addEventListener("click", () => {
-    const n = parseInt(numVariablesSelect.value);
-    const method = methodSelect.value;
-    
-    let A = [];
-    let B = [];
-    for (let i = 0; i < n; i++) {
-      let row = [];
-      for (let j = 0; j < n; j++) {
-        let val = parseFloat(document.getElementById(`cell_${i}_${j}`).value);
-        if (isNaN(val)) val = 0;
-        row.push(val);
+      const desc = document.createElement("div");
+      desc.className = "lin-step-desc";
+      const text = step.desc;
+      if (text.startsWith("Note:")) {
+        stepDiv.classList.add("lin-step--note");
+        desc.innerHTML = `<span class="deriv-label deriv-label--warning">Note</span> ${text.substring(5).trim()}`;
+      } else if (/^Step [\d.]+:?/.test(text)) {
+        desc.innerHTML = text.replace(/^Step ([\d.]+):?/, '<span class="deriv-label">Step $1</span>');
+      } else {
+        desc.innerHTML = `<span class="deriv-label">Step ${idx + 1}</span> ${text}`;
       }
-      A.push(row);
-      let bVal = parseFloat(document.getElementById(`cell_${i}_b`).value);
-      if (isNaN(bVal)) bVal = 0;
-      B.push(bVal);
+      stepDiv.appendChild(desc);
+
+      const list = Array.isArray(step.latex) ? step.latex : step.latex ? [step.latex] : [];
+      const leftAlign = text.includes("Step 4");
+      list.forEach((latex) => {
+        const card = document.createElement("div");
+        card.className = "math-card";
+        try {
+          katex.render(latex, card, { displayMode: true, fleqn: leftAlign, throwOnError: false });
+        } catch (e) {
+          card.textContent = "Could not render this step: " + e.message;
+        }
+        stepDiv.appendChild(card);
+      });
+      stepsWrap.appendChild(stepDiv);
+    });
+  }
+
+  function renderFinal(result, n) {
+    if (result.failed || !result.roots || result.roots.length === 0) {
+      finalAnswerContainer.hidden = true;
+      return;
+    }
+    finalAnswerContainer.hidden = false;
+    const color = hex("--accent", "#0d7a70");
+    const parts = result.roots.slice(0, n).map((r, i) => ({ name: varNames[i], r }));
+    const latex = n <= 3
+      ? parts.map((p) => `${p.name} = \\textcolor{${color}}{${p.r}}`).join(" ,\\quad ")
+      : `\\begin{aligned} ${parts.map((p) => `${p.name} &= \\textcolor{${color}}{${p.r}}`).join(" \\\\ ")} \\end{aligned}`;
+    try {
+      katex.render(latex, finalAnswerBox, { displayMode: true, throwOnError: false });
+    } catch (e) {
+      finalAnswerBox.textContent = parts.map((p) => `${p.name} = ${p.r}`).join(", ");
+    }
+  }
+
+  function renderIterationTable(result) {
+    iterationTableContainer.hidden = false;
+    iterTableHead.innerHTML = "";
+    iterTableBody.innerHTML = "";
+    result.header.forEach((h) => {
+      const th = document.createElement("th");
+      th.scope = "col";
+      try { katex.render(h, th, { throwOnError: false }); } catch (e) { th.textContent = h; }
+      iterTableHead.appendChild(th);
+    });
+    result.iterations.forEach((row, i) => {
+      const tr = document.createElement("tr");
+      if (i === result.iterations.length - 1 && !result.failed) tr.className = "is-final";
+      const cells = [row.n, ...row.vals.map(fmt), fmt(row.err)];
+      cells.forEach((v, ci) => {
+        const td = document.createElement("td");
+        if (ci === 0) td.className = "cell-index";
+        td.textContent = v;
+        tr.appendChild(td);
+      });
+      iterTableBody.appendChild(tr);
+    });
+  }
+
+  // ------------------------------------------------------------------
+  // Solve
+  // ------------------------------------------------------------------
+  calculateBtn.addEventListener("click", () => {
+    NW.hideError(errorMsg);
+    const method = methodSelect.value;
+    if (!method) {
+      NW.showError(errorMsg, "Please choose a method first.");
+      methodSelect.focus();
+      return;
     }
 
-    emptyState.style.display = "none";
-    resultsContent.style.display = "none";
-    loadingState.style.display = "flex";
+    const n = parseInt(numVariablesSelect.value, 10);
+    const A = [];
+    const B = [];
+    let blanks = 0;
+    const read = (id) => {
+      const v = parseFloat(document.getElementById(id).value);
+      if (Number.isNaN(v)) { blanks++; return 0; }
+      return v;
+    };
+    for (let i = 0; i < n; i++) {
+      const row = [];
+      for (let j = 0; j < n; j++) row.push(read(`cell_${i}_${j}`));
+      A.push(row);
+      B.push(read(`cell_${i}_b`));
+    }
+    if (blanks === n * (n + 1)) {
+      NW.showError(errorMsg, "Enter the coefficients of the system, or press Random example.");
+      return;
+    }
 
-    // Simulate slight delay for UX
-    setTimeout(() => {
-      loadingState.style.display = "none";
-      resultsContent.style.display = "block";
+    NW.setBusy(calculateBtn, true);
+    NW.setState("loading", states);
 
+    // Brief pause so the loading state registers before the synchronous solve.
+    window.setTimeout(() => {
       let result;
       if (method === "gauss_jordan") {
         result = solveGaussJordan(A, B);
-      } else if (method === "gauss_seidel" || method === "jacobi") {
-        let x0 = [];
-        for (let j = 0; j < n; j++) {
-           let val = parseFloat(document.getElementById(`guess_${j}`).value);
-           if (isNaN(val)) val = 0;
-           x0.push(val);
-        }
-        let tol = parseFloat(document.getElementById("tolerance").value) || 0.0001;
-        let mIter = parseInt(document.getElementById("maxIter").value) || 50;
-        let isJacobi = method === "jacobi";
-        result = solveGaussSeidel(A, B, x0, tol, mIter, isJacobi);
+      } else {
+        const x0 = varNames.slice(0, n).map((_, j) => {
+          const v = parseFloat(document.getElementById(`guess_${j}`).value);
+          return Number.isNaN(v) ? 0 : v;
+        });
+        const tol = parseFloat(document.getElementById("tolerance").value) || 0.0001;
+        const mIter = parseInt(document.getElementById("maxIter").value, 10) || 50;
+        result = solveIterative(A, B, x0, tol, mIter, method === "jacobi");
       }
 
+      NW.setBusy(calculateBtn, false);
+
       if (result.error) {
-        stepsWrap.innerHTML = `<div style="color: var(--error); font-weight: 600;">Error: ${result.error}</div>`;
-        iterationTableContainer.style.display = "none";
+        NW.showError(errorMsg, result.error);
+        NW.setState("empty", states);
         return;
       }
 
-      // Render Steps
-      stepsWrap.innerHTML = "";
-      if (result.steps) {
-        result.steps.forEach((step, idx) => {
-          let stepDiv = document.createElement("div");
-          stepDiv.style.marginBottom = "24px";
-          let descDiv = document.createElement("div");
-          descDiv.style.fontWeight = "600";
-          descDiv.style.marginBottom = "8px";
-          let descText = step.desc;
-          if (descText.startsWith("Note:")) {
-            descDiv.innerHTML = `<span style="color: var(--warning);">Note:</span> ${descText.substring(5).trim()}`;
-          } else if (descText.startsWith("Step ") || descText.startsWith("Iteration")) {
-            descDiv.innerHTML = descText.replace(/^(Step [\d.]+:|Iteration - \d+)/, '<span style="color: #e74c3c;">$1</span>');
-          } else {
-            descDiv.innerHTML = `<span style="color: #e74c3c;">Step ${idx + 1}:</span> ${descText}`;
-          }
-          stepDiv.appendChild(descDiv);
-
-          let latexArray = Array.isArray(step.latex) ? step.latex : (step.latex ? [step.latex] : []);
-          latexArray.forEach((latexStr, index) => {
-            let mathDiv = document.createElement("div");
-            mathDiv.style.padding = "16px";
-            mathDiv.style.background = "var(--surface)";
-            mathDiv.style.borderRadius = "8px";
-            mathDiv.style.border = "1px solid var(--rule)";
-            mathDiv.style.overflowX = "auto";
-            mathDiv.style.width = "100%";
-            mathDiv.style.boxSizing = "border-box";
-            if (index > 0) mathDiv.style.marginTop = "16px";
-            let isStep4 = step.desc && step.desc.includes("Step 4:");
-            try {
-               katex.render(latexStr, mathDiv, { displayMode: true, fleqn: isStep4 });
-            } catch(e) {
-               mathDiv.innerText = "Error rendering math: " + e.message;
-            }
-            stepDiv.appendChild(mathDiv);
-          });
-          stepsWrap.appendChild(stepDiv);
-        });
-      }
-
-      // Render Final Answer Box
-      const finalAnswerContainer = document.getElementById("finalAnswerContainer");
-      const finalAnswerBox = document.getElementById("finalAnswerBox");
-      
-      let divergedOrFailed = false;
-      if (result.iterations && result.iterations.diverged) divergedOrFailed = true;
-      if (result.iterations && result.iterations.length === maxIter && result.iterations[maxIter-1].err > tol) divergedOrFailed = true;
-      
-      if (!divergedOrFailed && result.roots && result.roots.length > 0) {
-        finalAnswerContainer.style.display = "block";
-        let finalLatex = "";
-        if (n <= 3) {
-           let rootStrs = [];
-           for(let i=0; i<n; i++) {
-             rootStrs.push(`${varNames[i]} = \\textcolor{#e74c3c}{${result.roots[i]}}`);
-           }
-           finalLatex = rootStrs.join(" \\quad \\text{and} \\quad ");
-        } else {
-           let alignStrs = [];
-           for(let i=0; i<n; i++) alignStrs.push(`${varNames[i]} &= \\textcolor{#e74c3c}{${result.roots[i]}}`);
-           finalLatex = `\\begin{aligned} ${alignStrs.join(" \\\\ ")} \\end{aligned}`;
-        }
-        
-        try {
-           katex.render(finalLatex, finalAnswerBox, { displayMode: true });
-        } catch(e) {
-           finalAnswerBox.innerText = finalLatex;
-        }
-      } else {
-        finalAnswerContainer.style.display = "none";
-      }
-
-      // Render Table (Gauss-Seidel & Jacobi)
-      if (method === "gauss_seidel" || method === "jacobi") {
-        iterationTableContainer.style.display = "block";
-        iterTableHead.innerHTML = "";
-        iterTableBody.innerHTML = "";
-        
-        result.header.forEach(h => {
-          let th = document.createElement("th");
-          try { katex.render(h, th); } catch(e) { th.innerText = h; }
-          iterTableHead.appendChild(th);
-        });
-
-        result.iterations.forEach(row => {
-           let tr = document.createElement("tr");
-           let tdN = document.createElement("td");
-           tdN.innerText = row.n;
-           tr.appendChild(tdN);
-
-           row.vals.forEach(v => {
-              let td = document.createElement("td");
-              td.innerText = fmt(v);
-              tr.appendChild(td);
-           });
-
-           let tdErr = document.createElement("td");
-           tdErr.innerText = fmt(row.err);
-           tr.appendChild(tdErr);
-           iterTableBody.appendChild(tr);
-        });
-      } else {
-        iterationTableContainer.style.display = "none";
-      }
-
-    }, 300);
+      NW.setState("results", states);
+      renderSteps(result.steps || []);
+      renderFinal(result, n);
+      if (ITERATIVE.includes(method)) renderIterationTable(result);
+      else iterationTableContainer.hidden = true;
+      NW.revealResults(states.results);
+    }, NW.prefersReducedMotion() ? 0 : 220);
   });
 });
