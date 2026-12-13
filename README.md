@@ -55,6 +55,16 @@ Designed & Developed by **Mahfujul Haque Tarunno**.
 - **Best Fit Auto-Selection**: Evaluates all models simultaneously and identifies the optimal regression curve via the Coefficient of Determination ($R^2$).
 - **Derivation Breakdown**: Renders tabular normal equations $\sum x, \sum y, \sum xy, \sum x^2$ alongside step-by-step algebraic solutions.
 
+### 5. ∫ Numerical Integration
+- **Supported Methods**: Trapezoidal, Simpson's 1/3, Simpson's 3/8, Midpoint, and Romberg Integration.
+- **Worked Solutions**: Shows the step width, the formula, the substituted values and a table of nodes and weights (or the full Romberg table).
+- **Accuracy Check**: Compares every method with a high-precision reference value, and plots the area each rule actually computes.
+
+### 6. 📈 Differential Equations (Initial Value Problems)
+- **Supported Methods**: Euler, Heun (Modified Euler), and 4th-Order Runge-Kutta for $\frac{dy}{dx} = f(x, y), \; y(x_0) = y_0$.
+- **Iteration Tracking**: The first three steps are written out in full, and every slope is listed in the iteration table.
+- **Error Analysis**: Enter the exact solution (optional) to see the true value and error at every step.
+
 ---
 
 ## 📁 Project Directory Structure
@@ -69,7 +79,10 @@ Numerical Workbench/
 │   ├── index.html          # Interpolation calculator module view
 │   ├── roots.html          # Root finding methods solver view
 │   ├── curve_fitting.html  # Curve fitting & regression analysis view
-│   └── linear_equations.html # Systems of linear equations solver view
+│   ├── linear_equations.html # Systems of linear equations solver view
+│   ├── integration.html    # Numerical integration view
+│   ├── differential_equations.html # ODE solver view
+│   └── _solver_results.html # Results panel shared by the two views above
 ├── static/
 │   ├── style.css           # Design system: tokens, components, light/dark themes
 │   ├── app.js              # Shared UI: theme, navigation, scroll reveal, helpers
@@ -77,8 +90,10 @@ Numerical Workbench/
 │   ├── script.js           # Interpolation module
 │   ├── roots.js            # Root finding module
 │   ├── curve_fitting.js    # Curve fitting module
-│   └── linear_equations.js # Linear systems module (solved client-side)
+│   ├── linear_equations.js # Linear systems module (solved client-side)
+│   └── calculus.js         # Integration & differential equation modules
 ├── app.py                  # Core Flask backend & SymPy numerical engine
+├── numerics.py             # Integration & ODE methods, expression parser
 ├── requirements.txt        # Python dependency manifest
 ├── vercel.json             # Vercel deployment configuration & route rewrites
 ├── .gitignore              # Git ignore rules
@@ -99,6 +114,11 @@ Numerical Workbench/
 | **Interpolation** | Newton Forward | $P(x) = y_0 + p \Delta y_0 + \frac{p(p-1)}{2!} \Delta^2 y_0 + \dots, \quad p = \frac{x-x_0}{h}$ |
 | | Lagrange | $L(x) = \sum_{i=0}^n y_i \prod_{j \neq i} \frac{x - x_j}{x_i - x_j}$ |
 | **Curve Fitting** | Linear Regression | $\begin{cases} n a + b \sum x = \sum y \\ a \sum x + b \sum x^2 = \sum xy \end{cases}, \quad R^2 = 1 - \frac{SS_{\text{res}}}{SS_{\text{tot}}}$ |
+| **Integration** | Trapezoidal | $I \approx \frac{h}{2} \left[ y_0 + y_n + 2\sum_{i=1}^{n-1} y_i \right]$ |
+| | Simpson's 1/3 | $I \approx \frac{h}{3} \left[ y_0 + y_n + 4\sum_{\text{odd}} y_i + 2\sum_{\text{even}} y_i \right], \quad n \text{ even}$ |
+| | Romberg | $R_{i,j} = R_{i,j-1} + \frac{R_{i,j-1} - R_{i-1,j-1}}{4^{j-1} - 1}$ |
+| **ODEs** | Euler | $y_{n+1} = y_n + h f(x_n, y_n)$ |
+| | Runge-Kutta 4 | $y_{n+1} = y_n + \frac{1}{6}(k_1 + 2k_2 + 2k_3 + k_4)$ |
 
 ---
 

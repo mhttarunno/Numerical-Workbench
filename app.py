@@ -5,6 +5,8 @@ Flask backend providing a comprehensive suite of numerical methods:
   1. Interpolation: Newton's Forward/Backward, Divided Difference, and Lagrange.
   2. Curve Fitting: Linear, Polynomial, Exponential, Logarithmic, and Power regression.
   3. Root Finding: Various numerical methods for equation solving.
+  4. Integration: Trapezoidal, Simpson's 1/3 and 3/8, Midpoint, and Romberg.
+  5. Differential Equations: Euler, Heun, and Runge-Kutta (4th order).
   
 Provides full step-by-step mathematical derivations for educational purposes.
 
@@ -16,6 +18,8 @@ from flask import Flask, render_template, request, jsonify
 from math import factorial
 import sympy as sp
 import re
+
+import numerics
 
 app = Flask(__name__)
 
@@ -330,6 +334,14 @@ def curve_fitting():
 @app.route("/linear-equations")
 def linear_equations():
     return render_template("linear_equations.html")
+
+@app.route("/integration")
+def integration():
+    return render_template("integration.html")
+
+@app.route("/differential-equations")
+def differential_equations():
+    return render_template("differential_equations.html")
 
 @app.route("/api/calculate", methods=["POST"])
 def calculate():
@@ -1600,6 +1612,28 @@ def curve_fitting_api():
     result["x_values"] = x_values
     result["y_values"] = y_values
     return jsonify(result)
+
+
+# ----------------------------------------------------------------------
+# Integration & Differential Equation API Routes
+# ----------------------------------------------------------------------
+def run_solver(solver, fields):
+    """Call a numerics solver with the named JSON fields; bad input gives a 400."""
+    data = request.get_json(force=True, silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid request."}), 400
+    try:
+        return jsonify(solver(**{name: data.get(name) for name in fields}))
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+
+@app.route("/api/integration", methods=["POST"])
+def integration_api():
+    return run_solver(numerics.solve_integral, ("method", "function", "a", "b", "n", "levels"))
+
+@app.route("/api/ode", methods=["POST"])
+def ode_api():
+    return run_solver(numerics.solve_ode, ("method", "function", "x0", "y0", "x_end", "h", "exact"))
 
 if __name__ == "__main__":
     app.run(debug=True)

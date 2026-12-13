@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Differential Equations — Numerical Workbench{% endblock %}
+{% block description %}Euler, Heun and fourth-order Runge–Kutta methods for first-order initial value problems, with worked iterations and error against the exact solution.{% endblock %}
+{% block body_class %}page-tool{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<section class="tool-hero">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="{{ url_for('dashboard') }}">Workbench</a><span aria-hidden="true">/</span><span aria-current="page">Differential Equations</span>
+    </nav>
+    <div class="tool-hero-row">
+      <div>
+        <p class="eyebrow">Module 06</p>
+        <h1 class="tool-title">Differential <em>equations</em></h1>
+        <p class="tool-sub">Solve dy/dx = f(x, y) from a starting point, one step at a time, and compare with the exact solution if you know it.</p>
+      </div>
+      <ul class="chip-list" aria-label="Available methods">
+        <li class="chip">Euler</li><li class="chip">Heun (Modified Euler)</li><li class="chip">Runge–Kutta 4</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<div class="container workspace" data-solver="ode">
+  <section class="panel input-panel left-panel" aria-labelledby="inputTitle" data-submit="#calculateBtn">
+    <div class="panel-head">
+      <h2 class="panel-title" id="inputTitle"><span class="panel-index">01</span> Initial value problem</h2>
+      <button type="button" class="btn btn-ghost btn-sm" id="loadExample">Try an example</button>
+    </div>
+
+    <div class="field">
+      <label class="label" for="methodSelect">Method</label>
+      <div class="select-wrap">
+        <select id="methodSelect" class="select method-select">
+          <option value="" disabled selected hidden>Choose a method</option>
+          <option value="euler">Euler’s Method</option>
+          <option value="heun">Heun’s Method (Modified Euler)</option>
+          <option value="rk4">Runge–Kutta 4th Order (RK4)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="label" for="function">dy/dx = f(x, y)</label>
+      <input type="text" id="function" class="input input-mono" placeholder="e.g. x + y" autocomplete="off" spellcheck="false" aria-describedby="functionHint">
+      <p class="hint" id="functionHint">Supports ^, sin, cos, tan, exp, ln, log, sqrt, abs, e and pi.</p>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label class="label" for="x0">Initial x₀</label>
+        <input type="text" id="x0" class="input input-mono" placeholder="e.g. 0" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label class="label" for="y0">Initial y₀</label>
+        <input type="text" id="y0" class="input input-mono" placeholder="e.g. 1" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label class="label" for="x_end">Target x</label>
+        <input type="text" id="x_end" class="input input-mono" placeholder="e.g. 1" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label class="label" for="h">Step size h</label>
+        <input type="text" id="h" class="input input-mono" placeholder="e.g. 0.1" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="label" for="exact">Exact solution y(x) <span class="opt">optional</span></label>
+      <input type="text" id="exact" class="input input-mono" placeholder="e.g. 2e^x - x - 1" autocomplete="off" spellcheck="false" aria-describedby="exactHint">
+      <p class="hint" id="exactHint">Adds the true values and the error at every step.</p>
+    </div>
+
+    <button type="button" class="btn btn-primary btn-block btn-lg" id="calculateBtn">Solve equation</button>
+    <p class="alert alert-error" id="errorMsg" role="alert" hidden></p>
+  </section>
+
+  <section class="panel results-panel right-panel" aria-labelledby="resultsTitle" aria-live="polite">
+    <h2 class="sr-only" id="resultsTitle">Results</h2>
+
+    <div class="loading-state" id="loadingState" hidden>
+      <span class="spinner" aria-hidden="true"></span>
+      <p>Stepping along the solution…</p>
+    </div>
+
+    {% include "_solver_results.html" %}
+
+    <div class="empty-state" id="emptyState">
+      <svg viewBox="0 0 200 120" class="empty-illustration" aria-hidden="true">
+        <path class="ei-axis" d="M20 12 V104 H188" />
+        <path class="ei-curve" d="M32 92 C 80 86, 130 64, 176 16" />
+        <path class="ei-tangent" d="M32 92 L 68 90 L 104 82 L 140 66 L 176 42" />
+        <circle class="ei-dot" cx="32" cy="92" r="4" /><circle class="ei-dot" cx="104" cy="82" r="4" style="--i:1" />
+        <circle class="ei-dot" cx="176" cy="42" r="4" style="--i:2" />
+      </svg>
+      <h3>Solve an equation</h3>
+      <p>Choose a method, enter f(x, y) with a starting point and press <strong>Solve equation</strong> — or try an example.</p>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='calculus.js') }}"></script>
+{% endblock %}

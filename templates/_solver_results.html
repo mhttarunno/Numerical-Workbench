@@ -1,0 +1,35 @@
+{# Results panel shared by the integration and differential equation modules. #}
+    <div class="results-content" id="resultsContent" hidden>
+      <div class="result-summary" id="summary"></div>
+
+      <div class="final-answer final-answer--root" id="finalAnswer"></div>
+      <div class="math-note" id="accuracyNote"></div>
+
+      <div class="chart-card">
+        <div class="chart-head">
+          <h3 class="chart-title" id="chartTitle"></h3>
+        </div>
+        <div class="chart-container">
+          <canvas id="solverChart" role="img" aria-labelledby="chartTitle"></canvas>
+        </div>
+      </div>
+
+      <h3 class="section-label">Step-by-step derivation</h3>
+      <div class="lin-steps" id="stepsWrap"></div>
+
+      <h3 class="section-label" id="tableHeading"></h3>
+      <div class="table-container">
+        <table class="data-table">
+          <thead><tr id="tableHead"></tr></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+
+      <h3 class="section-label">Method comparison</h3>
+      <div class="table-container">
+        <table class="data-table">
+          <thead><tr><th scope="col">Method</th><th scope="col">Result</th><th scope="col">Absolute error</th></tr></thead>
+          <tbody id="comparisonBody"></tbody>
+        </table>
+      </div>
+    </div>

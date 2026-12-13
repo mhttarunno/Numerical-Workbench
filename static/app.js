@@ -47,11 +47,115 @@
 
   setTheme(storedTheme() || (darkQuery.matches ? "dark" : "light"), false);
 
+  // Circular reveal: the new theme grows out of the toggle button
+  // (light → dark), and the old theme shrinks back into it (dark → light).
+  const REVEAL_MS = 700;
+  const REVEAL_EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
+  const THEME_BG = { light: "#f7f7f4", dark: "#070b12" }; // keep in sync with --bg
+  let activeTransition = null;
+  let fallbackCleanup = null;
+
+  function revealGeometry(btn) {
+    const rect = btn.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const r = Math.ceil(Math.hypot(Math.max(x, w - x), Math.max(y, h - y)));
+    return { x, y, r };
+  }
+
+  function switchThemeWithViewTransition(next, geo) {
+    const reverse = next === "light";
+    root.style.setProperty("--reveal-x", `${geo.x}px`);
+    root.style.setProperty("--reveal-y", `${geo.y}px`);
+    root.classList.add("theme-vt");
+    root.classList.toggle("theme-vt-reverse", reverse);
+
+    const transition = document.startViewTransition(() => setTheme(next, true));
+    activeTransition = transition;
+    let reveal = null;
+
+    transition.ready.then(() => {
+      const small = `circle(0px at ${geo.x}px ${geo.y}px)`;
+      const full = `circle(${geo.r}px at ${geo.x}px ${geo.y}px)`;
+      reveal = root.animate(
+        { clipPath: reverse ? [full, small] : [small, full] },
+        {
+          duration: REVEAL_MS,
+          easing: REVEAL_EASE,
+          fill: "both",
+          pseudoElement: reverse ? "::view-transition-old(root)" : "::view-transition-new(root)",
+        }
+      );
+    }).catch(() => { /* transition skipped: the theme is still applied */ });
+
+    transition.finished.finally(() => {
+      // The animation targets a root pseudo-element, so a filled animation
+      // would otherwise clip the next transition's snapshot too.
+      if (reveal) reveal.cancel();
+      if (activeTransition !== transition) return;
+      activeTransition = null;
+      root.classList.remove("theme-vt", "theme-vt-reverse");
+      root.style.removeProperty("--reveal-x");
+      root.style.removeProperty("--reveal-y");
+    });
+  }
+
+  // Fallback without the View Transitions API: a circle in the new
+  // background colour expands from the button, then fades to reveal the page.
+  function switchThemeWithOverlay(next, geo) {
+    const overlay = document.createElement("div");
+    overlay.className = "theme-reveal-overlay";
+    overlay.setAttribute("aria-hidden", "true");
+    overlay.style.setProperty("--reveal-x", `${geo.x}px`);
+    overlay.style.setProperty("--reveal-y", `${geo.y}px`);
+    overlay.style.setProperty("--reveal-r", `${geo.r}px`);
+    overlay.style.setProperty("--reveal-ms", `${REVEAL_MS}ms`);
+    overlay.style.backgroundColor = THEME_BG[next];
+    document.body.appendChild(overlay);
+
+    let done = false;
+    const timers = [];
+    const finish = () => {
+      if (done) return;
+      done = true;
+      timers.forEach(window.clearTimeout);
+      overlay.remove();
+      root.classList.remove("theme-switching");
+      fallbackCleanup = null;
+    };
+    fallbackCleanup = () => { setTheme(next, true); finish(); };
+
+    // Force a style flush so the transition starts from the closed circle.
+    overlay.getBoundingClientRect();
+    overlay.classList.add("is-expanding");
+
+    timers.push(window.setTimeout(() => {
+      root.classList.add("theme-switching");
+      setTheme(next, true);
+      overlay.classList.add("is-fading");
+      timers.push(window.setTimeout(finish, 360));
+    }, REVEAL_MS));
+  }
+
   document.querySelectorAll("[data-theme-toggle]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      root.classList.add("theme-switching");
-      setTheme(currentTheme() === "dark" ? "light" : "dark", true);
-      window.setTimeout(() => root.classList.remove("theme-switching"), 350);
+      // A click during an animation jumps straight to the end of it first.
+      if (activeTransition) activeTransition.skipTransition();
+      if (fallbackCleanup) fallbackCleanup();
+
+      const next = currentTheme() === "dark" ? "light" : "dark";
+      if (motionQuery.matches) {
+        setTheme(next, true);
+        return;
+      }
+      const geo = revealGeometry(btn);
+      if (typeof document.startViewTransition === "function") {
+        switchThemeWithViewTransition(next, geo);
+      } else {
+        switchThemeWithOverlay(next, geo);
+      }
     });
   });
 
@@ -108,7 +212,7 @@
     document.addEventListener("click", (e) => {
       if (mobileNav.classList.contains("is-open") && !header.contains(e.target)) setMenu(false);
     });
-    window.matchMedia("(min-width: 960px)").addEventListener("change", (e) => {
+    window.matchMedia("(min-width: 1100px)").addEventListener("change", (e) => {
       if (e.matches) setMenu(false);
     });
   }

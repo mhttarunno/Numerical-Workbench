@@ -414,6 +414,7 @@ button {
   height: 38px;
   padding: 0 12px;
   border-radius: var(--radius-sm);
+  white-space: nowrap;
   font-size: 14.5px;
   font-weight: 500;
   color: var(--text-2);
@@ -529,13 +530,13 @@ button {
   display: none;
 }
 
-@media (max-width: 959px) {
+@media (max-width: 1099px) {
   .nav-links,
   .nav-actions .nav-cta {
     display: none;
   }
 
-  .nav-actions {
+  .nav-links + .nav-actions {
     margin-left: auto;
   }
 
@@ -1933,7 +1934,7 @@ input[type="number"] {
    ========================================================================== */
 .hero {
   position: relative;
-  padding: clamp(40px, 7vw, 96px) 0 clamp(56px, 8vw, 104px);
+  padding: clamp(28px, 4vw, 56px) 0 clamp(56px, 8vw, 104px);
 }
 
 .hero-glow {
@@ -1980,7 +1981,7 @@ input[type="number"] {
 }
 
 .hero-title {
-  margin: 22px 0 0;
+  margin: 0;
   font-size: clamp(40px, 6vw, 70px);
   font-weight: 700;
   line-height: 1.02;
@@ -2384,7 +2385,6 @@ input[type="number"] {
 }
 
 .module-plot {
-  height: 128px;
   padding: 10px 12px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
@@ -2398,7 +2398,8 @@ input[type="number"] {
 .module-plot svg {
   display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
+  aspect-ratio: 18 / 5; /* matches the viewBox, so plots are never stretched */
   overflow: visible;
 }
 
@@ -2447,6 +2448,11 @@ input[type="number"] {
   vector-effect: non-scaling-stroke;
 }
 
+.plot-area {
+  fill: var(--amber);
+  fill-opacity: 0.12;
+}
+
 .plot-bracket {
   fill: none;
   stroke: var(--text-2);
@@ -2463,8 +2469,11 @@ input[type="number"] {
 }
 
 .plot-diag {
-  stroke-opacity: 0.16;
+  fill: none;
+  stroke: var(--accent);
+  stroke-opacity: 0.18;
   stroke-width: 20;
+  stroke-linecap: round;
 }
 
 .module-body h3 {
@@ -2874,6 +2883,90 @@ html.theme-switching *::after {
   view-transition-name: site-header;
 }
 
+/* Theme toggle: circular reveal through a same-document view transition.
+   The clip-path itself is animated from app.js (origin = toggle button). */
+html.theme-vt::view-transition-old(root),
+html.theme-vt::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Hold the incoming snapshot closed until the JS animation takes over,
+   so it never shows for a frame at full size. */
+html.theme-vt:not(.theme-vt-reverse)::view-transition-new(root) {
+  clip-path: circle(0px at var(--reveal-x, 50%) var(--reveal-y, 0px));
+}
+
+/* Reverse (dark → light): the old theme sits on top and shrinks away. */
+html.theme-vt-reverse::view-transition-old(root) {
+  z-index: 2;
+}
+
+html.theme-vt-reverse::view-transition-new(root) {
+  z-index: 1;
+}
+
+/* Capture the page as one surface, and keep the live view from running
+   its own colour transitions underneath the reveal. */
+html.theme-vt .site-header {
+  view-transition-name: none;
+}
+
+html.theme-vt *,
+html.theme-vt *::before,
+html.theme-vt *::after {
+  transition: none !important;
+}
+
+/* Lift the toggle above the reveal as its own live layer, so the icon's
+   moon ⇄ sun rotation plays in both directions instead of being frozen
+   inside the page snapshot. */
+html.theme-vt [data-theme-toggle] {
+  view-transition-name: theme-toggle;
+}
+
+::view-transition-old(theme-toggle) {
+  animation: none;
+  opacity: 0;
+}
+
+::view-transition-new(theme-toggle) {
+  animation: none;
+}
+
+/* Keep the icon rotation running while the global colour-fade and
+   reveal rules strip every other transition. */
+html.theme-switching .icon-btn svg,
+html.theme-vt .icon-btn svg {
+  transition: transform 0.5s var(--ease-spring), opacity 0.25s ease !important;
+}
+
+/* Fallback (no View Transitions API): expanding colour overlay. */
+.theme-reveal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  clip-path: circle(0px at var(--reveal-x) var(--reveal-y));
+  transition:
+    clip-path var(--reveal-ms, 700ms) cubic-bezier(0.65, 0, 0.35, 1),
+    opacity 0.35s ease;
+  will-change: clip-path, opacity;
+}
+
+.theme-reveal-overlay.is-expanding {
+  clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y));
+}
+
+.theme-reveal-overlay.is-fading {
+  opacity: 0;
+}
+
+/* Beat the global colour-fade rule above so the overlay can still fade out. */
+html.theme-switching .theme-reveal-overlay {
+  transition: opacity 0.35s ease !important;
+}
+
 @keyframes vt-out {
   to { opacity: 0; }
 }
@@ -2936,5 +3029,10 @@ html.theme-switching *::after {
 
   @view-transition {
     navigation: none;
+  }
+
+  html.theme-switching .icon-btn svg,
+  html.theme-vt .icon-btn svg {
+    transition-duration: 0.01ms !important;
   }
 }

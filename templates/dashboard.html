@@ -10,13 +10,12 @@
   <div class="hero-glow" aria-hidden="true"></div>
   <div class="container hero-grid">
     <div class="hero-copy">
-      <p class="hero-badge" data-reveal><span class="dot" aria-hidden="true"></span>16 methods &middot; 4 modules &middot; every step shown</p>
       <h1 class="hero-title" id="heroTitle" data-reveal style="--d: 60ms">
         Numerical methods,<br>worked out <em>line by line.</em>
       </h1>
       <p class="hero-lede" data-reveal style="--d: 120ms">
-        Solve interpolation, root-finding, curve-fitting and linear-system problems — and see the difference
-        tables, derivations and convergence behind every answer, typeset like a textbook.
+        Solve interpolation, root-finding, curve-fitting, linear-system, integration and differential-equation
+        problems — and see the tables, derivations and convergence behind every answer, typeset like a textbook.
       </p>
       <div class="hero-actions" data-reveal style="--d: 180ms">
         <a href="#modules" class="btn btn-primary btn-lg">
@@ -26,8 +25,8 @@
         <a href="{{ url_for('roots') }}" class="btn btn-secondary btn-lg">Try Newton–Raphson</a>
       </div>
       <dl class="hero-stats" data-reveal style="--d: 240ms">
-        <div><dt>Numerical methods</dt><dd data-count="16">16</dd></div>
-        <div><dt>Computational modules</dt><dd data-count="4">4</dd></div>
+        <div><dt>Numerical methods</dt><dd data-count="24">24</dd></div>
+        <div><dt>Computational modules</dt><dd data-count="6">6</dd></div>
         <div><dt>Open source</dt><dd>MIT</dd></div>
       </dl>
     </div>
@@ -71,7 +70,7 @@
   <div class="container">
     <header class="section-head" data-reveal>
       <p class="eyebrow">The workbench</p>
-      <h2 class="section-title" id="modulesTitle">Four modules. Sixteen methods.</h2>
+      <h2 class="section-title" id="modulesTitle">Six modules.<br>Twenty-four methods.</h2>
       <p class="section-lede">Each module takes your data, function or matrix, chooses or applies a method, and
         returns the full solution — not just the number at the end.</p>
     </header>
@@ -83,12 +82,10 @@
           <span class="module-go" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg></span>
         </div>
         <div class="module-plot" aria-hidden="true">
-          <svg viewBox="0 0 240 110" preserveAspectRatio="none">
-            <path class="plot-line" pathLength="1" d="M10 88 C 40 30, 70 20, 100 52 S 160 96, 190 50 S 222 18, 232 22" />
-            <circle class="plot-dot" cx="10" cy="88" r="4" /><circle class="plot-dot" cx="62" cy="31" r="4" />
-            <circle class="plot-dot" cx="118" cy="70" r="4" /><circle class="plot-dot" cx="176" cy="66" r="4" />
-            <circle class="plot-dot" cx="232" cy="22" r="4" />
-            <circle class="plot-probe" cx="146" cy="83" r="5" />
+          <svg viewBox="0 0 360 100">
+            <path class="plot-line" pathLength="1" d="M24 76 C 37 58.7, 50 47.3, 63 40.2 C 76 33, 89 30.2, 102 30 C 115 29.8, 128 32.4, 141 36.2 C 154 40, 167 45.1, 180 50 C 193 54.9, 206 59.8, 219 63.2 C 232 66.6, 245 68.6, 258 68 C 271 67.4, 284 64.2, 297 57.2 C 310 50.2, 323 39.5, 336 24" />
+            <circle class="plot-dot" cx="24" cy="76" r="4" /><circle class="plot-dot" cx="102" cy="30" r="4" /><circle class="plot-dot" cx="180" cy="50" r="4" /><circle class="plot-dot" cx="258" cy="68" r="4" /><circle class="plot-dot" cx="336" cy="24" r="4" />
+            <circle class="plot-probe" cx="219" cy="63.2" r="5" />
           </svg>
         </div>
         <div class="module-body">
@@ -108,12 +105,12 @@
           <span class="module-go" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg></span>
         </div>
         <div class="module-plot" aria-hidden="true">
-          <svg viewBox="0 0 240 110" preserveAspectRatio="none">
-            <line class="plot-axis" x1="0" y1="62" x2="240" y2="62" />
-            <path class="plot-line" pathLength="1" d="M10 100 C 60 100, 90 70, 120 62 S 190 10, 232 6" />
-            <path class="plot-tangent" d="M150 40 L 96 100" />
-            <circle class="plot-dot" cx="150" cy="40" r="4" />
-            <circle class="plot-probe" cx="120" cy="62" r="5" />
+          <svg viewBox="0 0 360 100">
+            <line class="plot-axis" x1="0" y1="73" x2="360" y2="73" />
+            <path class="plot-line" pathLength="1" d="M24 89.7 C 128 89.7, 232 89.7, 336 9.7" />
+            <path class="plot-tangent" d="M328 15.7 L 249.5 73 V 59.5" />
+            <circle class="plot-dot" cx="328" cy="15.7" r="4" /><circle class="plot-dot" cx="249.5" cy="59.5" r="4" />
+            <circle class="plot-probe" cx="209" cy="73" r="5" />
           </svg>
         </div>
         <div class="module-body">
@@ -133,12 +130,9 @@
           <span class="module-go" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg></span>
         </div>
         <div class="module-plot" aria-hidden="true">
-          <svg viewBox="0 0 240 110" preserveAspectRatio="none">
-            <path class="plot-line" pathLength="1" d="M10 96 C 80 90, 150 70, 232 12" />
-            <circle class="plot-dot" cx="20" cy="88" r="4" /><circle class="plot-dot" cx="52" cy="98" r="4" />
-            <circle class="plot-dot" cx="82" cy="80" r="4" /><circle class="plot-dot" cx="112" cy="86" r="4" />
-            <circle class="plot-dot" cx="140" cy="62" r="4" /><circle class="plot-dot" cx="170" cy="58" r="4" />
-            <circle class="plot-dot" cx="198" cy="32" r="4" /><circle class="plot-dot" cx="226" cy="24" r="4" />
+          <svg viewBox="0 0 360 100">
+            <path class="plot-line" pathLength="1" d="M16 82.9 C 125.3 83.5, 234.7 58.9, 344 9.3" />
+            <circle class="plot-dot" cx="30" cy="80" r="4" /><circle class="plot-dot" cx="72" cy="87" r="4" /><circle class="plot-dot" cx="114" cy="72" r="4" /><circle class="plot-dot" cx="156" cy="75" r="4" /><circle class="plot-dot" cx="198" cy="55" r="4" /><circle class="plot-dot" cx="240" cy="53" r="4" /><circle class="plot-dot" cx="282" cy="31" r="4" /><circle class="plot-dot" cx="324" cy="20" r="4" />
           </svg>
         </div>
         <div class="module-body">
@@ -158,15 +152,15 @@
           <span class="module-go" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg></span>
         </div>
         <div class="module-plot module-plot--matrix" aria-hidden="true">
-          <svg viewBox="0 0 240 110" preserveAspectRatio="xMidYMid meet">
-            <path class="plot-bracket" d="M60 14 h-10 v82 h10 M180 14 h10 v82 h-10" />
-            <line class="plot-sep" x1="150" y1="18" x2="150" y2="92" />
+          <svg viewBox="0 0 360 100">
+            <path class="plot-bracket" d="M118 8 h-9 v84 h9 M242 8 h9 v84 h-9" />
+            <line class="plot-sep" x1="210" y1="12" x2="210" y2="88" />
+            <path class="plot-diag" d="M129 24 L 189 76" />
             <g class="plot-matrix">
-              <text x="72" y="38">4</text><text x="100" y="38">1</text><text x="128" y="38">1</text><text x="162" y="38">6</text>
-              <text x="72" y="62">1</text><text x="100" y="62">5</text><text x="128" y="62">2</text><text x="162" y="62">8</text>
-              <text x="72" y="86">1</text><text x="100" y="86">2</text><text x="128" y="86">6</text><text x="162" y="86">9</text>
+              <text x="129" y="24" dy="0.35em">4</text><text x="159" y="24" dy="0.35em">1</text><text x="189" y="24" dy="0.35em">1</text><text x="231" y="24" dy="0.35em">6</text>
+              <text x="129" y="50" dy="0.35em">1</text><text x="159" y="50" dy="0.35em">5</text><text x="189" y="50" dy="0.35em">2</text><text x="231" y="50" dy="0.35em">8</text>
+              <text x="129" y="76" dy="0.35em">1</text><text x="159" y="76" dy="0.35em">2</text><text x="189" y="76" dy="0.35em">6</text><text x="231" y="76" dy="0.35em">9</text>
             </g>
-            <path class="plot-line plot-diag" pathLength="1" d="M70 30 L 138 82" />
           </svg>
         </div>
         <div class="module-body">
@@ -178,6 +172,52 @@
           <li>Gauss–Jordan</li><li>Gauss–Jacobi</li><li>Gauss–Seidel</li>
         </ul>
         <span class="module-link">Open linear systems <span aria-hidden="true">→</span></span>
+      </a>
+
+      <a href="{{ url_for('integration') }}" class="module-card" data-reveal>
+        <div class="module-top">
+          <span class="module-num">05</span>
+          <span class="module-go" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg></span>
+        </div>
+        <div class="module-plot" aria-hidden="true">
+          <svg viewBox="0 0 360 100">
+            <line class="plot-axis" x1="0" y1="90" x2="360" y2="90" />
+            <path class="plot-area" d="M24 90 L 24 45 L 102 17.7 L 180 25.9 L 258 57.5 L 336 71.6 V 90 Z" />
+            <path class="plot-tangent" d="M24 90 L 24 45 L 102 17.7 L 180 25.9 L 258 57.5 L 336 71.6 V 90 M102 90 V 17.7 M180 90 V 25.9 M258 90 V 57.5" />
+            <path class="plot-line" pathLength="1" d="M24 45 C 37 38.9, 50 33, 63 28.1 C 76 23.3, 89 19.7, 102 17.7 C 115 15.8, 128 15.5, 141 17 C 154 18.4, 167 21.6, 180 25.9 C 193 30.2, 206 35.6, 219 41.2 C 232 46.8, 245 52.6, 258 57.5 C 271 62.4, 284 66.5, 297 69 C 310 71.5, 323 72.5, 336 71.6" />
+            <circle class="plot-dot" cx="24" cy="45" r="4" /><circle class="plot-dot" cx="102" cy="17.7" r="4" /><circle class="plot-dot" cx="180" cy="25.9" r="4" /><circle class="plot-dot" cx="258" cy="57.5" r="4" /><circle class="plot-dot" cx="336" cy="71.6" r="4" />
+          </svg>
+        </div>
+        <div class="module-body">
+          <h3>Numerical Integration</h3>
+          <p>Approximate a definite integral and see the area each rule adds up, with every weight in a table and the error against a high-precision reference.</p>
+        </div>
+        <ul class="method-chips" aria-label="Methods">
+          <li>Trapezoidal</li><li>Simpson's 1/3</li><li>Simpson's 3/8</li><li>Midpoint</li><li>Romberg</li>
+        </ul>
+        <span class="module-link">Open integration <span aria-hidden="true">→</span></span>
+      </a>
+
+      <a href="{{ url_for('differential_equations') }}" class="module-card" data-reveal style="--d: 80ms">
+        <div class="module-top">
+          <span class="module-num">06</span>
+          <span class="module-go" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg></span>
+        </div>
+        <div class="module-plot" aria-hidden="true">
+          <svg viewBox="0 0 360 100">
+            <path class="plot-line" pathLength="1" d="M24 85 C 41.3 83.9, 58.7 82.6, 76 81 C 93.3 79.4, 110.7 77.6, 128 75.3 C 145.3 73, 162.7 70.3, 180 67 C 197.3 63.7, 214.7 59.8, 232 55 C 249.3 50.2, 266.7 44.6, 284 37.7 C 301.3 30.8, 318.7 22.7, 336 12.8" />
+            <path class="plot-tangent" d="M24 85 L 102 80 L 180 72.4 L 258 60.5 L 336 42.1" />
+            <circle class="plot-dot" cx="24" cy="85" r="4" /><circle class="plot-dot" cx="102" cy="80" r="4" /><circle class="plot-dot" cx="180" cy="72.4" r="4" /><circle class="plot-dot" cx="258" cy="60.5" r="4" /><circle class="plot-dot" cx="336" cy="42.1" r="4" />
+          </svg>
+        </div>
+        <div class="module-body">
+          <h3>Differential Equations</h3>
+          <p>Solve dy/dx = f(x, y) from a starting point one step at a time, with every slope shown and the error against the exact solution.</p>
+        </div>
+        <ul class="method-chips" aria-label="Methods">
+          <li>Euler</li><li>Heun</li><li>Runge–Kutta 4</li>
+        </ul>
+        <span class="module-link">Open differential equations <span aria-hidden="true">→</span></span>
       </a>
     </div>
   </div>

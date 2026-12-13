@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}Numerical Workbench{% endblock %}</title>
-  <meta name="description" content="{% block description %}Numerical Workbench solves interpolation, root finding, curve fitting and linear systems problems with complete, step-by-step derivations.{% endblock %}">
+  <meta name="description" content="{% block description %}Numerical Workbench solves interpolation, root finding, curve fitting, linear systems, integration and differential equation problems with complete, step-by-step derivations.{% endblock %}">
   <meta name="theme-color" content="#f7f7f4">
   <meta name="color-scheme" content="light dark">
 
@@ -42,7 +42,9 @@
     ("interpolation", "Interpolation", "Forward, backward, divided difference & Lagrange"),
     ("roots", "Root Finding", "Bisection, false position, Newton–Raphson & fixed point"),
     ("curve_fitting", "Curve Fitting", "Least-squares linear, polynomial & nonlinear models"),
-    ("linear_equations", "Linear Systems", "Gauss–Jordan, Jacobi & Gauss–Seidel")
+    ("linear_equations", "Linear Systems", "Gauss–Jordan, Jacobi & Gauss–Seidel"),
+    ("integration", "Integration", "Trapezoidal, Simpson's, midpoint & Romberg"),
+    ("differential_equations", "ODEs", "Euler, Heun & Runge–Kutta for differential equations")
   ] %}
 
   <header class="site-header" id="siteHeader">

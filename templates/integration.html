@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Numerical Integration — Numerical Workbench{% endblock %}
+{% block description %}Trapezoidal, Simpson's 1/3 and 3/8, midpoint and Romberg integration with worked steps, a method comparison and a plot.{% endblock %}
+{% block body_class %}page-tool{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<section class="tool-hero">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="{{ url_for('dashboard') }}">Workbench</a><span aria-hidden="true">/</span><span aria-current="page">Integration</span>
+    </nav>
+    <div class="tool-hero-row">
+      <div>
+        <p class="eyebrow">Module 05</p>
+        <h1 class="tool-title">Numerical <em>integration</em></h1>
+        <p class="tool-sub">Approximate a definite integral from a to b, and see exactly which area each rule adds up.</p>
+      </div>
+      <ul class="chip-list" aria-label="Available methods">
+        <li class="chip">Trapezoidal</li><li class="chip">Simpson's 1/3</li><li class="chip">Simpson's 3/8</li><li class="chip">Midpoint</li><li class="chip">Romberg</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<div class="container workspace" data-solver="integration">
+  <section class="panel input-panel left-panel" aria-labelledby="inputTitle" data-submit="#calculateBtn">
+    <div class="panel-head">
+      <h2 class="panel-title" id="inputTitle"><span class="panel-index">01</span> Integral</h2>
+      <button type="button" class="btn btn-ghost btn-sm" id="loadExample">Try an example</button>
+    </div>
+
+    <div class="field">
+      <label class="label" for="methodSelect">Method</label>
+      <div class="select-wrap">
+        <select id="methodSelect" class="select method-select">
+          <option value="" disabled selected hidden>Choose a method</option>
+          <option value="trapezoidal">Trapezoidal Rule</option>
+          <option value="simpson_13">Simpson's 1/3 Rule</option>
+          <option value="simpson_38">Simpson's 3/8 Rule</option>
+          <option value="midpoint">Midpoint Rule</option>
+          <option value="romberg">Romberg Integration</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="label" for="function">Function f(x)</label>
+      <input type="text" id="function" class="input input-mono" placeholder="e.g. 1/(1+x^2)" autocomplete="off" spellcheck="false" aria-describedby="functionHint">
+      <p class="hint" id="functionHint">Supports ^, sin, cos, tan, exp, ln, log, sqrt, abs, e and pi.</p>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label class="label" for="a">Lower limit a</label>
+        <input type="text" id="a" class="input input-mono" placeholder="e.g. 0" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label class="label" for="b">Upper limit b</label>
+        <input type="text" id="b" class="input input-mono" placeholder="e.g. pi/2" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+
+    <div class="field" id="nField">
+      <label class="label" for="n">Subintervals n</label>
+      <input type="text" id="n" class="input input-mono" placeholder="e.g. 6" autocomplete="off" spellcheck="false" aria-describedby="nHint">
+      <p class="hint" id="nHint">Any whole number from 1 to 1000.</p>
+    </div>
+    <div class="field" id="levelsField" hidden>
+      <label class="label" for="levels">Romberg levels</label>
+      <input type="text" id="levels" class="input input-mono" placeholder="e.g. 5" autocomplete="off" spellcheck="false" aria-describedby="levelsHint">
+      <p class="hint" id="levelsHint">From 2 to 10. Each level doubles the number of subintervals.</p>
+    </div>
+
+    <button type="button" class="btn btn-primary btn-block btn-lg" id="calculateBtn">Calculate integral</button>
+    <p class="alert alert-error" id="errorMsg" role="alert" hidden></p>
+  </section>
+
+  <section class="panel results-panel right-panel" aria-labelledby="resultsTitle" aria-live="polite">
+    <h2 class="sr-only" id="resultsTitle">Results</h2>
+
+    <div class="loading-state" id="loadingState" hidden>
+      <span class="spinner" aria-hidden="true"></span>
+      <p>Adding up the area…</p>
+    </div>
+
+    {% include "_solver_results.html" %}
+
+    <div class="empty-state" id="emptyState">
+      <svg viewBox="0 0 200 120" class="empty-illustration" aria-hidden="true">
+        <path class="ei-axis" d="M14 100 H188" />
+        <path class="ei-axis ei-dashed" d="M30 100 V74 L75 42 L120 52 L165 22 V100 M75 100 V42 M120 100 V52" />
+        <path class="ei-curve" d="M30 74 C 45 52, 60 42, 75 42 S 105 56, 120 52 S 150 30, 165 22" />
+        <circle class="ei-dot" cx="30" cy="74" r="4" /><circle class="ei-dot" cx="75" cy="42" r="4" style="--i:1" />
+        <circle class="ei-dot" cx="120" cy="52" r="4" style="--i:2" /><circle class="ei-dot" cx="165" cy="22" r="4" style="--i:3" />
+      </svg>
+      <h3>Integrate a function</h3>
+      <p>Choose a method, enter f(x) with its limits and press <strong>Calculate integral</strong> — or try an example.</p>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='calculus.js') }}"></script>
+{% endblock %}
